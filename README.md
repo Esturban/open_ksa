@@ -1,36 +1,43 @@
 # open-ksa
 
-## Overview
-
-`open-ksa` is a Python package designed to facilitate downloading and managing datasets from the Kingdom of Saudi Arabia's Open Data portal. It provides a set of utilities to fetch organization information, retrieve dataset resources, and download data files efficiently. This package is ideal for developers and data engineers looking to programmatically access and work with KSA open data.
+Find, download and read Saudi Arabia's open data from your terminal or from Python. It is free, and you
+do not need an account.
 
 ![A terminal installs open-ksa, downloads a Ministry of Tourism file and the result becomes a chart of spending by region](https://raw.githubusercontent.com/Esturban/open_ksa/master/docs/demo.gif)
 
-## Installation
-
-Install the package via pip:
+## Start here
 
 ```bash
 pip install open-ksa
+open-ksa browse --query tourism
 ```
 
-## Why use open data
+Then type `1` for the Ministry of Tourism, a word such as `occupancy` to find a dataset, and the number
+of the one you want. The file is saved in your folder and its first rows are shown.
 
-Public data lets you check a question yourself instead of relying on a guess or a headline. Each
-analysis below is a short Python script that downloads the files and builds one interactive page.
+## Questions you could answer
 
-- Which Saudi region is the main destination for tourist spending?
-  [page](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/tourism-spending.html), [script](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/tourism-spending.py)
+| Question | Dataset | Publisher |
+|---|---|---|
+| Which month are hotels emptiest? | `bb7ac0d6-845f-4090-954b-333cc64f5233` | Ministry of Tourism |
+| Which airports get flights away on time? | `ac26d620-c9bb-423a-8de0-6a0cc3c35a5c` | General Authority of Civil Aviation |
+| Which month do cinemas earn the most? | `31503a12-0dcf-41cb-a3d3-3a06d2ec0202` | Ministry of Culture |
+| Which day of Ramadan has the fewest Umrah permits? | `b83df96a-a2aa-47ca-84d0-4563e159cd2e` | Ministry of Hajj and Umrah |
+
+Get any of them with its ID:
+
+```bash
+open-ksa download --dataset-id bb7ac0d6-845f-4090-954b-333cc64f5233
+```
+
+Two questions already answered, as interactive charts:
+
+- [Which Saudi region is the main destination for tourist spending?](https://esturban.github.io/open_ksa/analyses/tourism-spending.html) ([script](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/tourism-spending.py))
+- [Are eviction requests rising in Saudi Arabia?](https://esturban.github.io/open_ksa/analyses/eviction-requests.html) ([script](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/eviction-requests.py))
 
 ![Bar chart of 2025 spending by visitors from abroad by main destination region: 85 of every 100 riyals are on trips mainly to Makkah region](https://raw.githubusercontent.com/Esturban/open_ksa/master/docs/analyses/tourism-spending.png)
 
-- Are eviction requests rising in Saudi Arabia?
-  [page](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/eviction-requests.html), [script](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/eviction-requests.py)
-
-![Column chart of eviction enforcement requests per quarter from Q1 2025 to Q3 2026, between 8,300 and 11,700, with no steady rise](https://raw.githubusercontent.com/Esturban/open_ksa/master/docs/analyses/eviction-requests.png)
-
-GitHub shows a page as source code. To see it, clone the repository and open the `.html` file in a
-browser. To rebuild it from the latest files, run these from the repository root:
+To rebuild a chart from the latest files, clone the repository and run these from its root:
 
 ```bash
 pip install .
@@ -207,8 +214,8 @@ Please follow the contribution guidelines:
 2. Make your changes following the coding style.
 3. Submit a pull request with a detailed description.
 4. Discuss changes via issues or email before implementation.
-5. Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+5. Follow the [Code of Conduct](https://github.com/Esturban/open_ksa/blob/master/CODE_OF_CONDUCT.md).
 
 ## License
 
-This project is licensed under the terms of the MIT License. See the [LICENSE](LICENSE) file for details.
+This project is licensed under the terms of the MIT License. See the [LICENSE](https://github.com/Esturban/open_ksa/blob/master/LICENSE) file for details.
