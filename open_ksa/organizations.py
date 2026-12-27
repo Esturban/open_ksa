@@ -3,7 +3,13 @@ import json
 import csv
 import os
 
-from .download_helpers import error_reason, get_with_retry, response_problem
+from .download_helpers import (
+    UNREADABLE,
+    error_reason,
+    get_with_retry,
+    plain_line,
+    response_problem,
+)
 
 
 def organizations(
@@ -52,7 +58,8 @@ def organizations(
             headers=headers,
         )
     except requests.RequestException as exc:
-        print(f"Could not list organizations: {error_reason(exc)}")
+        reason = error_reason(exc)
+        print(plain_line(reason) or f"Could not list organizations: {reason}")
         return None
 
     if response.status_code == 200:
@@ -81,7 +88,9 @@ def organizations(
                         for item in data["content"]:
                             writer.writerow(item.values())
             elif not show_table:
-                return data
+                if isinstance(data, dict) and "content" in data:
+                    return data
+                print(UNREADABLE)
             else:
                 # Extract the first 10 items
                 items = data["content"][:10]
@@ -124,7 +133,7 @@ def organizations(
                 return data
         except requests.exceptions.JSONDecodeError:
             problem = response_problem(response) or "the platform sent an unreadable answer"
-            print(f"Could not list organizations: {problem}")
+            print(plain_line(problem) or f"Could not list organizations: {problem}")
     else:
         problem = response_problem(response) or f"HTTP {response.status_code}"
-        print(f"Could not list organizations: {problem}")
+        print(plain_line(problem) or f"Could not list organizations: {problem}")

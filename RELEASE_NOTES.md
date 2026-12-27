@@ -9,6 +9,7 @@ What works now
 - Type a word to search organizations, or to narrow datasets by title.
 - A number that is not on the list asks again.
 - After a download, the first rows of a saved CSV or Excel file are shown.
+- If the platform refuses or does not answer while browsing, one line says so and what to do.
 
 What behaves differently
 - `openpyxl` is installed with the package, to read Excel files.

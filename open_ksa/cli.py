@@ -3,6 +3,7 @@
 import argparse
 import csv
 import os
+import re
 import unicodedata
 from itertools import islice
 from typing import List, Optional
@@ -12,7 +13,7 @@ import requests
 from . import downloader
 from . import manifest as manifest_module
 from . import notebook
-from .download_helpers import error_reason
+from .download_helpers import error_reason, plain_line
 from .models import DownloadManifest
 
 
@@ -127,6 +128,12 @@ def _preview(manifest: DownloadManifest) -> None:
     print("No saved file can be shown here. Open it from the folder above.")
 
 
+def _failure_line(exc: requests.RequestException, command: str) -> str:
+    reason = error_reason(exc)
+    advice = plain_line(re.sub(r"^dataset \S+: ", "", reason)) if command == "browse" else ""
+    return advice or f"Download failed: {reason}"
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="open-ksa",
@@ -180,7 +187,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         _preview(manifest)
         return status
     except requests.RequestException as exc:
-        print(f"Download failed: {error_reason(exc)}")
+        if not getattr(exc, "reported", False):
+            print(_failure_line(exc, args.command))
         return 1
     except (EOFError, KeyboardInterrupt):
         print("\nCancelled.")

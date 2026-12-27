@@ -3,6 +3,7 @@ import importlib
 from types import SimpleNamespace
 
 import pytest
+import requests
 
 from open_ksa import notebook
 from open_ksa.models import ManifestEntry
@@ -10,6 +11,8 @@ from open_ksa.models import ManifestEntry
 # `open_ksa.cli` and `open_ksa.organizations` are shadowed by package attributes.
 cli = importlib.import_module("open_ksa.cli")
 org_module = importlib.import_module("open_ksa.organizations")
+resources_module = importlib.import_module("open_ksa.get_org_resources")
+downloader = importlib.import_module("open_ksa.downloader")
 
 TOURISM = {"publisherID": "org-uuid-1", "slug": "tourism", "nameEn": "ministry of tourism", "numberOfDatasets": 267}
 
@@ -219,3 +222,66 @@ def test_stray_spaces_in_titles_do_not_upset_the_order(monkeypatch, capsys):
     answers(monkeypatch, "2")
     assert notebook.browse_datasets("o-1", interactive=True) == "id-  Zoo   visits "
     assert " 1) Accommodation\n 2) Zoo visits\n" in capsys.readouterr().out
+
+
+TURNED_AWAY = "The platform turned this request away. Wait a few minutes and try again.\n"
+NO_ANSWER = "The platform did not answer. Wait a few minutes and try again.\n"
+UNREADABLE = "The platform sent an answer that could not be read. Wait a few minutes and try again.\n"
+
+
+class Refused:
+    """The platform's refusal page, which arrives as HTTP 200."""
+
+    status_code = 200
+    content = b"<html><head><title>Request Rejected</title></head></html>"
+
+    def json(self):
+        raise requests.exceptions.JSONDecodeError("Expecting value", "", 0)
+
+
+def browse_with_failure(monkeypatch, tmp_path, step, answer):
+    """Run `browse` with the platform failing at one step."""
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
+
+    def fail(*args, **kwargs):
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    if step == "list":
+        monkeypatch.setattr(org_module.requests, "get", fail)
+    else:
+        portal_organizations(monkeypatch, {None: [TOURISM]})
+        session = SimpleNamespace(get=fail)
+        for module in (resources_module, downloader):
+            monkeypatch.setattr(module.SingletonSession, "get_instance", lambda: session)
+    if step == "files":
+        portal_datasets(monkeypatch, ["Visitors"])
+    answers(monkeypatch, "1", "1")
+    return cli.main(["browse", "--dest", str(tmp_path)])
+
+
+LAST_MENU_LINE = {"organization": " 1) ministry of tourism (267 datasets)\n", "files": " 1) Visitors\n"}
+
+
+@pytest.mark.parametrize("step", ["list", "organization", "files"])
+@pytest.mark.parametrize(
+    "answer, line",
+    [
+        (Refused(), TURNED_AWAY),
+        (SimpleNamespace(status_code=429, json=lambda: {}), TURNED_AWAY),
+        (requests.Timeout("x"), NO_ANSWER),
+        (SimpleNamespace(status_code=503, json=lambda: {}), NO_ANSWER),
+        (requests.ConnectionError("x"), "Could not connect to the platform. Check your internet connection, "
+                                        "then try again in a few minutes.\n"),
+        (SimpleNamespace(status_code=200, json=lambda: {"message": "odd"}), UNREADABLE),
+    ],
+    ids=["refused", "429", "timeout", "503", "no-connection", "odd"],
+)
+def test_platform_failure_in_browse_is_one_line(monkeypatch, tmp_path, capsys, step, answer, line):
+    assert browse_with_failure(monkeypatch, tmp_path, step, answer) == 1
+    out = capsys.readouterr().out
+    if step == "list":
+        assert out == line
+    else:
+        assert out.split(LAST_MENU_LINE[step])[-1] == line

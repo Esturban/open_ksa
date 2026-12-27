@@ -49,7 +49,9 @@ def _ask(prompt: str, count: int, words: bool = True) -> Union[int, str, None]:
 def _organization_items(query: Optional[str], limit: int, **options) -> List[Dict]:
     res = organizations(search=query, size=limit, **options)
     if res is None:
-        raise requests.RequestException("the platform did not return the organization list")
+        error = requests.RequestException("the platform did not return the organization list")
+        error.reported = True  # organizations() has already said why
+        raise error
     items = []
     for o in res.get("content", []):
         items.append({"organization_id": o.get("publisherID") or o.get("id"), "title": o.get("nameEn") or o.get("name"), "dataset_count": o.get("numberOfDatasets") or o.get("datasetsCount")})
