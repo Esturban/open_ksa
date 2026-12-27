@@ -4,6 +4,8 @@
 
 `open-ksa` is a Python package designed to facilitate downloading and managing datasets from the Kingdom of Saudi Arabia's Open Data portal. It provides a set of utilities to fetch organization information, retrieve dataset resources, and download data files efficiently. This package is ideal for developers and data engineers looking to programmatically access and work with KSA open data.
 
+![A terminal installs open-ksa, downloads a Ministry of Tourism file and the result becomes a chart of spending by region](https://raw.githubusercontent.com/Esturban/open_ksa/master/docs/demo.gif)
+
 ## Installation
 
 Install the package via pip:
@@ -49,10 +51,13 @@ pick one, and downloads it into the current directory (`--dest` to choose anothe
 you already know an ID, `download` skips straight to it:
 
 ```bash
-open-ksa download --dataset-id 9a8e5d8d-8ddf-483f-9568-b2959d9daa98
+open-ksa download --dataset-id 8b0dd655-2f5b-449c-a9d6-4d279e16e54e
 ```
 
 The files land in `<dest>/<organization or unknown-org>/<dataset id>/`.
+
+If the platform refuses a file, wait a few minutes: it turns away repeated requests. It may also not
+answer from outside Saudi Arabia. It did not answer from a cloud server in Canada in December 2026.
 
 ## Key Features
 
@@ -88,7 +93,7 @@ for org in orgs['content'][:10]:
 ```python
 from open_ksa import get_dataset_resource
 
-dataset_id = '9a8e5d8d-8ddf-483f-9568-b2959d9daa98'  # Health centres by region
+dataset_id = '8b0dd655-2f5b-449c-a9d6-4d279e16e54e'  # Tourism spending by region, 2025
 get_dataset_resource(dataset_id, verbose=True)
 ```
 
