@@ -1,5 +1,6 @@
 from urllib.parse import urlparse, quote
 from .download_file import download_file
+from .download_helpers import is_public_url, resource_file_name, resource_format
 from .ssl_adapter import SingletonSession
 import requests
 import os
@@ -72,8 +73,11 @@ def get_dataset_resource(
         download_url = resource["downloadUrl"]
         parsed_url = urlparse(download_url)
         # Extract the file extension
-        file_name = os.path.basename(parsed_url.path)
-        file_extension = os.path.splitext(file_name)[1].lstrip(".")
+        declared_format = str(resource.get("format") or "")
+        file_extension = resource_format(download_url, declared_format)
+        file_name = resource_file_name(
+            download_url, str(resource.get("name") or ""), declared_format, str(resource["id"])
+        )
 
         # Skip the file if its extension is not in the allowed list
         if file_extension not in allowed_exts:
@@ -141,7 +145,7 @@ def get_dataset_resource(
         file_size = download_file(session, lr_url, download_headers, resource_file_path)
 
         # If lr_url did not return a valid file, fall back to the original (safe) URL
-        if file_size == 0:
+        if file_size == 0 and is_public_url(safe_url):
             if verbose:
                 print(
                     f"lr_url did not return valid content; retrying with original URL {safe_url}"

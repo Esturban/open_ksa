@@ -1,8 +1,44 @@
-import os
-import tempfile
-import shutil
 import csv
-from typing import Iterator, List, Any
+import ipaddress
+import os
+import re
+import shutil
+import tempfile
+from typing import Any, Iterator, List
+from urllib.parse import urlparse
+
+MAX_NAME_LENGTH = 80
+RESOURCE_ID_LENGTH = 8
+
+
+def resource_format(url: str, declared: str) -> str:
+    """File type of a resource: the suffix in its link, else the type the platform declares."""
+    suffix = os.path.splitext(urlparse(url).path)[1].lstrip(".")
+    return (suffix or declared or "").strip().lower()
+
+
+def resource_file_name(url: str, name: str, declared: str, resource_id: str) -> str:
+    """Local file name. The platform's links end in /download, so name and type come from its metadata.
+
+    The start of the resource ID keeps files apart when a dataset repeats a name.
+    """
+    link_name = os.path.basename(urlparse(url).path)
+    if os.path.splitext(link_name)[1]:
+        return link_name
+    safe_name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", name or "").strip(" .")[:MAX_NAME_LENGTH]
+    extension = resource_format(url, declared) or "bin"
+    return f"{safe_name or 'resource'}_{resource_id[:RESOURCE_ID_LENGTH]}.{extension}"
+
+
+def is_public_url(url: str) -> bool:
+    """False for the platform's internal addresses, which nobody outside its network can reach."""
+    host = urlparse(url).hostname
+    if not host:
+        return False
+    try:
+        return not ipaddress.ip_address(host).is_private
+    except ValueError:
+        return True
 
 
 def atomic_write_bytes(target_path: str, chunk_iterator: Iterator[bytes]) -> int:

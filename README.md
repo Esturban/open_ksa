@@ -55,7 +55,7 @@ from open_ksa import organizations
 
 orgs = organizations()
 for org in orgs['content'][:10]:
-    print(org['name'])
+    print(org['nameEn'], org['numberOfDatasets'])
 ```
 
 ### 2. Download Resources for a Single Dataset

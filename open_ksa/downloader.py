@@ -12,7 +12,7 @@ import requests
 
 from . import config, reader_adapters
 from .download_file import download_file
-from .download_helpers import save_stream_to_file
+from .download_helpers import save_stream_to_file, is_public_url, resource_file_name
 from .get_org_resources import get_org_resources
 from .models import (
     CompletenessSummary,
@@ -262,8 +262,9 @@ def _discover_selection(selection: SelectionRequest) -> Tuple[List[Organization]
 
 
 def _build_local_path(dest: str, resource: Resource) -> str:
-    parsed = urlparse(resource.download_url)
-    file_name = Path(parsed.path).name or f"{resource.resource_id}.{resource.declared_format or 'bin'}"
+    file_name = resource_file_name(
+        resource.download_url, resource.name, resource.declared_format, resource.resource_id
+    )
     org_part = _slug(resource.organization_id or "unknown-org", "unknown-org")
     dataset_part = _slug(resource.dataset_id or "unknown-dataset", "unknown-dataset")
     resource_dir = Path(dest) / org_part / dataset_part
@@ -339,7 +340,7 @@ def _download_resource(resource: Resource, dest: str, sample_size: int) -> Tuple
         local_path,
         resource_id=resource.resource_id,
     )
-    if file_size == 0:
+    if file_size == 0 and is_public_url(safe_url):
         file_size = download_file(
             session,
             safe_url,

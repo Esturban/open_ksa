@@ -58,6 +58,8 @@ open_ksa = ["examples/*", "!examples/opendata/*"]
 [tool.setuptools_scm]
 version_scheme = "guess-next-dev"
 local_scheme = "no-local-version"
+# Releases also carry date tags (v2026.09.04-abc1234), which are not versions: read only v0.2.0 style tags.
+git_describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "v[0-9].*", "--match", "[0-9].*"]
 
 [tool.pytest.ini_options]
 # Scope discovery to the real test suite -- without this, pytest's default

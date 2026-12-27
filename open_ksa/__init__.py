@@ -1,14 +1,9 @@
 # open_ksa/__init__.py
-try:
-    from setuptools_scm import get_version  # type: ignore
-except Exception:
-    get_version = None
+from importlib.metadata import PackageNotFoundError, version
 
 try:
-    # Attempt to get the version from the SCM metadata if available
-    __version__ = get_version() if get_version is not None else "0.0.0"
-except Exception:
-    # Fallback to a default version if SCM metadata is not available
+    __version__ = version("open_ksa")
+except PackageNotFoundError:
     __version__ = "0.0.0"
 
 from .download_file import download_file as download_file
