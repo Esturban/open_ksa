@@ -4,15 +4,28 @@
 
 `open-ksa` is a Python package designed to facilitate downloading and managing datasets from the Kingdom of Saudi Arabia's Open Data portal. It provides a set of utilities to fetch organization information, retrieve dataset resources, and download data files efficiently. This package is ideal for developers and data engineers looking to programmatically access and work with KSA open data.
 
+## Installation
+
+Install the package via pip:
+
+```bash
+pip install open-ksa
+```
+
 ## Why use open data
 
 Public data lets you check a question yourself instead of relying on a guess or a headline. Each
 analysis below is a short Python script that downloads the files and builds one interactive page.
 
-- Where do tourists spend their money in Saudi Arabia?
-  [page](docs/analyses/tourism-spending.html), [script](docs/analyses/tourism-spending.py)
+- Which Saudi region is the main destination for tourist spending?
+  [page](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/tourism-spending.html), [script](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/tourism-spending.py)
+
+![Bar chart of 2025 spending by visitors from abroad by main destination region: 85 of every 100 riyals are on trips mainly to Makkah region](https://raw.githubusercontent.com/Esturban/open_ksa/master/docs/analyses/tourism-spending.png)
+
 - Are eviction requests rising in Saudi Arabia?
-  [page](docs/analyses/eviction-requests.html), [script](docs/analyses/eviction-requests.py)
+  [page](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/eviction-requests.html), [script](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/eviction-requests.py)
+
+![Column chart of eviction enforcement requests per quarter from Q1 2025 to Q3 2026, between 8,300 and 11,700, with no steady rise](https://raw.githubusercontent.com/Esturban/open_ksa/master/docs/analyses/eviction-requests.png)
 
 GitHub shows a page as source code. To see it, clone the repository and open the `.html` file in a
 browser. To rebuild it from the latest files, run these from the repository root:
@@ -20,14 +33,6 @@ browser. To rebuild it from the latest files, run these from the repository root
 ```bash
 pip install .
 python docs/analyses/tourism-spending.py
-```
-
-## Installation
-
-Install the package via pip:
-
-```bash
-pip install open-ksa
 ```
 
 ## Command Line Usage
@@ -44,8 +49,10 @@ pick one, and downloads it into the current directory (`--dest` to choose anothe
 you already know an ID, `download` skips straight to it:
 
 ```bash
-open-ksa download --dataset-id <dataset-id> --organization-id <organization-id>
+open-ksa download --dataset-id 9a8e5d8d-8ddf-483f-9568-b2959d9daa98
 ```
+
+The files land in `<dest>/<organization or unknown-org>/<dataset id>/`.
 
 ## Key Features
 
