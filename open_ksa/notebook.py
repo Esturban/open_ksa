@@ -3,12 +3,16 @@
 Provide simple NLTK-like textual traversal helpers for organizations -> datasets -> resources.
 These implementations are intentionally lightweight and call existing package helpers where available.
 """
-from typing import Optional, List, Dict
+import re
+from typing import Optional, List, Dict, Union
 
 import requests
 
 from .organizations import organizations
 from .get_org_resources import get_org_resources
+
+SEARCH_PROMPT = "Type a number, a word to search, or q to quit: "
+PICK_PROMPT = "Type a number, or q to quit: "
 
 
 def _print_menu(title: str, items: List[Dict[str, str]]) -> None:
@@ -19,58 +23,128 @@ def _print_menu(title: str, items: List[Dict[str, str]]) -> None:
         label = item.get("title") or item.get("name") or item.get("dataset_id") or item.get("id")
         count = item.get("dataset_count") or item.get("resource_count") or ""
         if count:
-            print(f" {i}) {label} ({count})")
+            print(f" {i}) {label} ({count} dataset{'' if count == 1 else 's'})")
         else:
             print(f" {i}) {label}")
 
 
-def _select_from_menu(title: str, items: List[Dict[str, str]], value_key: str):
-    """Print a numbered menu, prompt for a choice, and return the chosen item's `value_key`.
+def _ask(prompt: str, count: int, words: bool = True) -> Union[int, str, None]:
+    """Prompt until the answer is usable.
 
-    Returns None if the user quits ('q'/'quit'). Raises ValueError on invalid input.
+    Returns a list index, the typed words (only if `words`), or None to quit.
     """
-    _print_menu(title, items)
-    choice = input("Downloader> ").strip()
-    if choice.lower() in ("q", "quit"):
+    while True:
+        choice = input(prompt).strip()
+        if choice.lower() in ("q", "quit"):
+            return None
+        if re.fullmatch(r"-?[0-9]+", choice):
+            if 1 <= int(choice) <= count:
+                return int(choice) - 1
+        elif choice and words:
+            return choice
+        if choice:
+            print(f"{choice} is not on the list")
+
+
+def _organization_items(query: Optional[str], limit: int, **options) -> List[Dict]:
+    res = organizations(search=query, size=limit, **options)
+    if res is None:
+        error = requests.RequestException("the platform did not return the organization list")
+        error.reported = True  # organizations() has already said why
+        raise error
+    items = []
+    for o in res.get("content", []):
+        items.append({"organization_id": o.get("publisherID") or o.get("id"), "title": o.get("nameEn") or o.get("name"), "dataset_count": o.get("numberOfDatasets") or o.get("datasetsCount")})
+    return items
+
+
+def _no_organizations(query: Optional[str]) -> str:
+    if not query:
+        return "The platform listed no organizations."
+    return f"No organizations match '{query}'. Try a broader word."
+
+
+def _pick_organization(query: Optional[str], limit: int) -> Optional[str]:
+    """Show organizations until one is picked by number; words search again."""
+    items = _organization_items(query, limit, show_table=False)
+    if not items:
+        print(_no_organizations(query))
         return None
-    try:
-        idx = int(choice) - 1
-        return items[idx][value_key]
-    except Exception:
-        raise ValueError("Invalid selection")
+    _print_menu("Organizations", items)
+    while True:
+        answer = _ask(SEARCH_PROMPT, len(items))
+        if answer is None:
+            return None
+        if isinstance(answer, int):
+            return items[answer]["organization_id"]
+        found = _organization_items(answer, limit, show_table=False)
+        if found:
+            items = found
+            _print_menu("Organizations", items)
+        else:
+            print(_no_organizations(answer))
 
 
 def browse_organizations(query: Optional[str] = None, limit: int = 20, interactive: bool = True) -> List[Dict]:
     """List organizations. In interactive mode prompt the user to select one and return the UUID.
 
-    Returns list of org dicts when interactive=False; returns selected organization_id (str) when interactive=True.
+    Returns list of org dicts when interactive=False; returns selected organization_id (str),
+    or None on quit or no result, when interactive=True.
     """
-    res = organizations(search=query, size=limit)
-    if res is None:
-        raise requests.RequestException("the platform did not return the organization list")
-    items = []
-    for o in res.get("content", []):
-        items.append({"organization_id": o.get("publisherID") or o.get("id"), "title": o.get("nameEn") or o.get("name"), "dataset_count": o.get("numberOfDatasets") or o.get("datasetsCount")})
-
     if not interactive:
-        return items
+        return _organization_items(query, limit)
 
-    return _select_from_menu("Organizations", items, "organization_id")
+    return _pick_organization(query, limit)
+
+
+def _show_datasets(items: List[Dict], limit: int, matching: str = "") -> List[Dict]:
+    """Print the total and the first `limit` datasets; return the ones shown."""
+    total = len(items)
+    line = f"{total} dataset{'' if total == 1 else 's'}"
+    if matching:
+        line += f" {'matches' if total == 1 else 'match'} '{matching}'"
+    if total > limit:
+        line += f", showing the first {limit}"
+    print(line)
+    _print_menu("Datasets", items[:limit])
+    return items[:limit]
+
+
+def _pick_dataset(items: List[Dict], limit: int) -> Optional[str]:
+    """Show datasets until one is picked by number; words narrow the full list by title."""
+    if not items:
+        print("This organization has no datasets.")
+        return None
+    # The portal returns a different order on every call, and titles with stray spaces.
+    items = [dict(item, title=" ".join(item["title"].split())) for item in items]
+    items.sort(key=lambda item: (item["title"].lower(), item["dataset_id"]))
+    shown = _show_datasets(items, limit)
+    while True:
+        answer = _ask(SEARCH_PROMPT, len(shown))
+        if answer is None:
+            return None
+        if isinstance(answer, int):
+            return shown[answer]["dataset_id"]
+        wanted = answer.lower().split()
+        matches = [item for item in items if all(word in item["title"].lower() for word in wanted)]
+        if matches:
+            shown = _show_datasets(matches, limit, answer)
+        else:
+            print(f"No datasets match '{answer}'. Try a broader word.")
 
 
 def browse_datasets(organization_id: str, query: Optional[str] = None, limit: int = 20, interactive: bool = True) -> List[Dict]:
-    """List datasets for an organization. Interactive mode returns selected dataset_id."""
+    """List datasets for an organization. Interactive mode returns selected dataset_id, or None."""
     data = get_org_resources(org_id=organization_id)
     if not data:
-        return []
-    dataset_ids = data.get("dataset_ids", [])
+        return None if interactive else []
     titles = data.get("dataset_titles", {})
-    items = [{"dataset_id": did, "title": titles.get(did, did), "resource_count": None} for did in dataset_ids[:limit]]
+    items = [{"dataset_id": did, "title": titles.get(did, did), "resource_count": None} for did in data.get("dataset_ids", [])]
 
     if not interactive:
-        return items
+        return items[:limit]
 
-    return _select_from_menu("Datasets", items, "dataset_id")
+    return _pick_dataset(items, limit)
 
 
 def list_resources(dataset_id: str) -> List[Dict]:
@@ -87,16 +161,19 @@ def select_and_sample(organization_id: Optional[str] = None, dataset_id: Optiona
     # Determine organization
     if organization_id is None and interactive:
         organization_id = browse_organizations(interactive=True)
+        if organization_id is None:
+            return None, None
     if dataset_id is None and interactive:
         dataset_id = browse_datasets(organization_id, interactive=True)
+        if dataset_id is None:
+            return None, None
     if resource_id is None and interactive:
         resources = list_resources(dataset_id)
         _print_menu("Resources", resources)
-        choice = input("Downloader> ").strip()
-        if choice.lower() in ("q", "quit"):
+        index = _ask(PICK_PROMPT, len(resources), words=False)
+        if index is None:
             return None, None
-        idx = int(choice) - 1
-        resource_id = resources[idx]["resource_id"]
+        resource_id = resources[index]["resource_id"]
 
     # Return metadata
     resource_meta = {"resource_id": resource_id}

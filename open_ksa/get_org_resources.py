@@ -1,5 +1,11 @@
 import requests
-from .download_helpers import error_reason, get_with_retry, response_problem
+from .download_helpers import (
+    UNREADABLE,
+    error_reason,
+    get_with_retry,
+    plain_line,
+    response_problem,
+)
 from .ssl_adapter import SingletonSession
 
 
@@ -23,6 +29,7 @@ def get_org_resources(
     #
     params = {"version": "-1", "organization": org_id}
     data = None
+    not_found = False
     try:
         response = get_with_retry(session.get, org_url, params=params, headers=headers)
     except requests.RequestException as exc:
@@ -32,17 +39,21 @@ def get_org_resources(
             data = response.json()
         except ValueError:
             pass
-        if getattr(response, "status_code", None) == 404:
+        not_found = getattr(response, "status_code", None) == 404
+        if not_found:
             problem = "no organization with this ID on the platform"
         else:
             problem = response_problem(response)
         if not problem and data is None:
             problem = "the platform sent an unreadable answer"
-        elif not problem and not data.get("nameEn"):
+        elif not problem and not (isinstance(data, dict) and data.get("nameEn")):
             problem = "the platform did not return the organization"
 
     if problem:
-        print(f"Nothing found for organization {org_id}: {problem}")
+        if not_found:
+            print(f"Nothing found for organization {org_id}: {problem}")
+        else:
+            print(plain_line(problem) or UNREADABLE)
         return None
 
     return {

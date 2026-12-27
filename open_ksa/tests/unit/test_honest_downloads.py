@@ -14,6 +14,13 @@ downloader = importlib.import_module("open_ksa.downloader")
 notebook = importlib.import_module("open_ksa.notebook")
 cli = importlib.import_module("open_ksa.cli")
 
+TURNED_AWAY = "The platform turned this request away. Wait a few minutes and try again."
+NO_ANSWER = "The platform did not answer. Wait a few minutes and try again."
+NO_CONNECTION = (
+    "Could not connect to the platform. Check your internet connection, then try again in a few minutes."
+)
+UNREADABLE = "The platform sent an answer that could not be read. Wait a few minutes and try again."
+
 # The platform's real refusal page, saved 2026-12-27 with the support ID blanked. It arrives as HTTP 200.
 REJECTED = (
     b"<html><head><title>Request Rejected</title></head><body>The requested URL was rejected. "
@@ -145,7 +152,7 @@ def test_browse_gives_plain_message_when_organization_list_is_refused(monkeypatc
     refused.text = REJECTED.decode()
     monkeypatch.setattr(org_module.requests, "get", lambda *a, **k: refused)
     assert cli.main(["browse"]) == 1
-    assert "Download failed: the platform did not return the organization list" in capsys.readouterr().out
+    assert capsys.readouterr().out == f"{TURNED_AWAY}\n"
 
 
 @pytest.mark.parametrize(
@@ -313,17 +320,21 @@ def test_org_resources_returns_titles(monkeypatch, slept):
 @pytest.mark.parametrize(
     "answer, message, tries",
     [
-        (Response(REJECTED), "the platform refused the request (Request Rejected)", 3),
-        (requests.ConnectionError("x"), "could not connect to the platform", 3),
-        (Response(status=404, payload={"message": "x"}), "no organization with this ID on the platform", 1),
-        (Response(b"junk"), "the platform sent an unreadable answer", 1),
-        (Response(payload={"message": "x"}), "the platform did not return the organization", 1),
+        (Response(REJECTED), TURNED_AWAY, 3),
+        (requests.ConnectionError("x"), NO_CONNECTION, 3),
+        (
+            Response(status=404, payload={"message": "x"}),
+            "Nothing found for organization o-1: no organization with this ID on the platform",
+            1,
+        ),
+        (Response(b"junk"), UNREADABLE, 1),
+        (Response(payload={"message": "x"}), UNREADABLE, 1),
     ],
 )
 def test_org_resources_failure_is_one_plain_line(monkeypatch, capsys, answer, message, tries):
     session = use_org(monkeypatch, answer)
     assert org_resources_module.get_org_resources(org_id="o-1") is None
-    assert capsys.readouterr().out == f"Nothing found for organization o-1: {message}\n"
+    assert capsys.readouterr().out == f"{message}\n"
     assert session.calls == tries
 
 
@@ -451,11 +462,11 @@ def refused_page():
 @pytest.mark.parametrize(
     "answer, reason, tries",
     [
-        (refused_page(), "the platform refused the request (Request Rejected)", 3),
-        (Response(status=503), "HTTP 503", 3),
-        (Response(status=403), "HTTP 403", 1),
-        (requests.Timeout("x"), "the platform did not answer in time", 3),
-        (Response(b"junk"), "the platform sent an unreadable answer", 1),
+        (refused_page(), TURNED_AWAY, 3),
+        (Response(status=503), NO_ANSWER, 3),
+        (Response(status=403), TURNED_AWAY, 1),
+        (requests.Timeout("x"), NO_ANSWER, 3),
+        (Response(b"junk"), UNREADABLE, 1),
     ],
 )
 def test_organization_list_failure_is_one_plain_line(monkeypatch, capsys, answer, reason, tries):
@@ -469,7 +480,7 @@ def test_organization_list_failure_is_one_plain_line(monkeypatch, capsys, answer
 
     monkeypatch.setattr(org_module.requests, "get", fake)
     assert org_module.organizations() is None
-    assert capsys.readouterr().out == f"Could not list organizations: {reason}\n"
+    assert capsys.readouterr().out == f"{reason}\n"
     assert len(calls) == tries
     with pytest.raises(requests.RequestException, match="did not return the organization list"):
         downloader.fetch_and_load(query="health")

@@ -15,6 +15,22 @@ RESOURCE_ID_LENGTH = 8
 REQUEST_TIMEOUT = 7  # seconds to wait for the platform on each try
 RETRY_PAUSES = (1, 2)  # seconds before the second and third try
 
+TURNED_AWAY = "The platform turned this request away. Wait a few minutes and try again."
+NO_ANSWER = "The platform did not answer. Wait a few minutes and try again."
+NO_CONNECTION = "Could not connect to the platform. Check your internet connection, then try again in a few minutes."
+UNREADABLE = "The platform sent an answer that could not be read. Wait a few minutes and try again."
+_PLAIN_LINES = {
+    "the platform refused the request (Request Rejected)": TURNED_AWAY,
+    "HTTP 403": TURNED_AWAY,
+    "HTTP 429": TURNED_AWAY,
+    "the platform did not answer in time": NO_ANSWER,
+    "the download was cut off": NO_ANSWER,
+    "could not connect to the platform": NO_CONNECTION,
+    "the platform sent an unreadable answer": UNREADABLE,
+    "the platform did not return the organization": UNREADABLE,
+    "the platform did not return a file list": UNREADABLE,
+}
+
 
 def response_problem(response) -> str:
     """Why the platform's answer is an error, or an empty string if it is not one."""
@@ -50,6 +66,13 @@ def error_reason(exc: Exception) -> str:
     if isinstance(exc, requests.exceptions.ChunkedEncodingError):
         return "the download was cut off"
     return str(exc)
+
+
+def plain_line(reason: str) -> str:
+    """What to tell the user about a failed request, or an empty string if there is no advice for it."""
+    if re.fullmatch(r"HTTP 5\d\d", reason):
+        return NO_ANSWER
+    return _PLAIN_LINES.get(reason, "")
 
 
 def _is_transient(response) -> bool:
