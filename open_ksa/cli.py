@@ -57,7 +57,7 @@ def _report(manifest: DownloadManifest, dest: str) -> int:
         if entry.download_status in {"downloaded", "skipped"}:
             saved += 1
         else:
-            name = os.path.basename(entry.local_path) or entry.resource_id
+            name = os.path.basename(entry.local_path) or entry.resource_id or f"dataset {entry.dataset_id}"
             print(f"Failed: {name}: {entry.reason}")
     if not saved:
         why = "" if manifest.entries else " No files were found for that ID, or the platform did not answer."

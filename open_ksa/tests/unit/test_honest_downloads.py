@@ -377,3 +377,98 @@ def test_html_tables_and_json_are_still_saved(tmp_path, name, body):
 def test_a_platform_that_never_answers_fails_within_50_seconds_per_stage():
     one_request = 3 * helpers.REQUEST_TIMEOUT + sum(helpers.RETRY_PAUSES)
     assert 2 * one_request < 50  # the file and its fallback link
+
+
+class OrgDownloadSession:
+    """One organization; each dataset's metadata answer is given by dataset id."""
+
+    def __init__(self, answers):
+        self.answers = answers
+
+    def get(self, url, params=None, **kwargs):
+        if url.endswith("/data/api/organizations"):
+            datasets = [{"id": key} for key in self.answers]
+            return Response(payload={"nameEn": "Org", "id": "o-1", "datasets": datasets})
+        if url.endswith("/datasets/resources"):
+            answer = self.answers[params["dataset"]]
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        return Response(DATA)
+
+
+def dataset(dataset_id):
+    resource = {"id": "file-id", "name": "file", "format": "csv", "downloadUrl": "http://10.0.0.1/file-id/download"}
+    return Response(payload={"datasetId": dataset_id, "resources": [resource]})
+
+
+@pytest.fixture
+def use_organization(monkeypatch, use):
+    def install(answers):
+        session = use(OrgDownloadSession(answers))
+        monkeypatch.setattr(org_resources_module.SingletonSession, "get_instance", lambda: session)
+
+    return install
+
+
+@pytest.mark.parametrize(
+    "bad, reason",
+    [
+        (Response(REJECTED), "the platform refused the request (Request Rejected)"),
+        (Response(status=404, payload={"message": "x"}), NOT_FOUND),
+        (requests.Timeout("x"), "the platform did not answer in time"),
+        (Response(payload={"message": "x"}), "the platform did not return a file list"),
+    ],
+)
+def test_one_bad_dataset_does_not_stop_the_organization(use_organization, tmp_path, capsys, bad, reason):
+    use_organization({"bad-ds": bad, "good-ds": dataset("good-ds")})
+    assert cli.main(["download", "--organization-id", "o-1", "--dest", str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert f"Failed: dataset bad-ds: {reason}\n" in out
+    assert "Downloaded 1 resource(s)" in out
+    assert [p.name for p in tmp_path.rglob("*.csv")] == ["file_file-id.csv"]
+
+
+def test_organization_summary_agrees_with_entries(use_organization, tmp_path):
+    use_organization({"bad-ds": Response(REJECTED), "good-ds": dataset("good-ds")})
+    manifest, _ = downloader.fetch_and_load(organization_id="o-1", dest=str(tmp_path))
+    summary = manifest.completeness_summary
+    assert [(e.dataset_id, e.download_status) for e in manifest.entries] == [
+        ("bad-ds", "failed"),
+        ("good-ds", "downloaded"),
+    ]
+    assert (summary.datasets_discovered, summary.resources_discovered) == (2, 2)
+    assert (summary.resources_attempted, summary.resources_downloaded, summary.resources_failed) == (2, 1, 1)
+
+
+def refused_page():
+    response = Response(REJECTED)
+    response.text = REJECTED.decode()
+    return response
+
+
+@pytest.mark.parametrize(
+    "answer, reason, tries",
+    [
+        (refused_page(), "the platform refused the request (Request Rejected)", 3),
+        (Response(status=503), "HTTP 503", 3),
+        (Response(status=403), "HTTP 403", 1),
+        (requests.Timeout("x"), "the platform did not answer in time", 3),
+        (Response(b"junk"), "the platform sent an unreadable answer", 1),
+    ],
+)
+def test_organization_list_failure_is_one_plain_line(monkeypatch, capsys, answer, reason, tries):
+    calls = []
+
+    def fake(url, **kwargs):
+        calls.append(url)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(org_module.requests, "get", fake)
+    assert org_module.organizations() is None
+    assert capsys.readouterr().out == f"Could not list organizations: {reason}\n"
+    assert len(calls) == tries
+    with pytest.raises(requests.RequestException, match="did not return the organization list"):
+        downloader.fetch_and_load(query="health")

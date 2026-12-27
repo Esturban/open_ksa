@@ -14,6 +14,7 @@ from . import config, reader_adapters
 from .download_file import download_file
 from .download_helpers import (
     dataset_problem,
+    error_reason,
     get_with_retry,
     is_public_url,
     resource_file_name,
@@ -197,6 +198,8 @@ def _discover_from_query(query: str) -> List[Organization]:
     if not query:
         return []
     response = organizations(search=query, size=25)
+    if response is None:
+        raise requests.RequestException("the platform did not return the organization list")
     organizations_found: List[Organization] = []
     for item in response.get("content", []):
         org_id = str(item.get("publisherID") or item.get("id") or "")
@@ -213,7 +216,10 @@ def _discover_from_query(query: str) -> List[Organization]:
     return organizations_found
 
 
-def _discover_selection(selection: SelectionRequest) -> Tuple[List[Organization], List[Dataset], List[Resource]]:
+def _discover_selection(
+    selection: SelectionRequest, failures: Optional[List[ManifestEntry]] = None
+) -> Tuple[List[Organization], List[Dataset], List[Resource]]:
+    """Find what the selection covers. A dataset of an organization that fails is added to `failures`."""
     organizations_found: List[Organization] = []
     datasets_found: List[Dataset] = []
     resources_found: List[Resource] = []
@@ -239,7 +245,22 @@ def _discover_selection(selection: SelectionRequest) -> Tuple[List[Organization]
                 )
             )
             for dataset_id_value in dataset_ids:
-                dataset = _discover_dataset(dataset_id_value, organization_id=organization_id)
+                try:
+                    dataset = _discover_dataset(dataset_id_value, organization_id=organization_id)
+                except requests.RequestException as exc:
+                    if failures is None:
+                        raise
+                    failures.append(
+                        ManifestEntry(
+                            resource_id="",
+                            dataset_id=dataset_id_value,
+                            organization_id=organization_id,
+                            download_status="failed",
+                            reason=error_reason(exc).replace(f"dataset {dataset_id_value}: ", ""),
+                            attempted_at=_now_iso(),
+                        )
+                    )
+                    continue
                 datasets_found.append(dataset)
                 resources_found.extend(dataset.resources)
     else:
@@ -416,11 +437,14 @@ def _download_resource(resource: Resource, dest: str, sample_size: int) -> Tuple
 
 
 def _summarize(organizations_found: Iterable[Organization], datasets_found: Iterable[Dataset], entries: Iterable[ManifestEntry]) -> CompletenessSummary:
+    entry_list = list(entries)
+    dataset_ids = {dataset.dataset_id for dataset in datasets_found if dataset.dataset_id}
+    # A dataset whose file list failed has an entry with no resource ID.
+    dataset_ids.update(entry.dataset_id for entry in entry_list if not entry.resource_id and entry.dataset_id)
     summary = CompletenessSummary(
         organizations_considered=len({organization.organization_id for organization in organizations_found if organization.organization_id}),
-        datasets_discovered=len({dataset.dataset_id for dataset in datasets_found if dataset.dataset_id}),
+        datasets_discovered=len(dataset_ids),
     )
-    entry_list = list(entries)
     summary.resources_discovered = len(entry_list)
     summary.resources_attempted = sum(1 for entry in entry_list if entry.download_status in {"downloaded", "failed", "missing"})
     summary.resources_downloaded = sum(1 for entry in entry_list if entry.download_status in {"downloaded", "skipped"})
@@ -474,7 +498,8 @@ def fetch_and_load(
     ):
         raise ValueError("resource scope requires dataset_ids, organization_ids, or query context")
 
-    organizations_found, datasets_found, discovered_resources = _discover_selection(normalized_selection)
+    entries: List[ManifestEntry] = []
+    organizations_found, datasets_found, discovered_resources = _discover_selection(normalized_selection, entries)
     if not normalized_selection.include_unsupported_formats:
         discovered_resources = [resource for resource in discovered_resources if resource.declared_format in TABULAR_FORMATS]
 
@@ -486,7 +511,6 @@ def fetch_and_load(
     )
     data_map: Dict[str, Optional[object]] = {}
 
-    entries: List[ManifestEntry] = []
     max_workers = max(1, min(max_concurrent_downloads, len(discovered_resources) or 1))
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         future_map = {

@@ -3,7 +3,7 @@ import json
 import csv
 import os
 
-from .download_helpers import REQUEST_TIMEOUT
+from .download_helpers import error_reason, get_with_retry, response_problem
 
 
 def organizations(
@@ -42,12 +42,16 @@ def organizations(
         headers = {}
     headers.setdefault("sec-gpc", "1")
 
-    response = requests.get(
-        "https://open.data.gov.sa/api/organizations",
-        params=params,
-        headers=headers,
-        timeout=REQUEST_TIMEOUT,
-    )
+    try:
+        response = get_with_retry(
+            requests.get,
+            "https://open.data.gov.sa/api/organizations",
+            params=params,
+            headers=headers,
+        )
+    except requests.RequestException as exc:
+        print(f"Could not list organizations: {error_reason(exc)}")
+        return None
 
     if response.status_code == 200:
         try:
@@ -115,6 +119,8 @@ def organizations(
 
                 return data
         except requests.exceptions.JSONDecodeError:
-            print("Failed to decode JSON. Here is the raw response:")
-            print(response.text)
-            # Print the raw response if JSON decoding fails
+            problem = response_problem(response) or "the platform sent an unreadable answer"
+            print(f"Could not list organizations: {problem}")
+    else:
+        problem = response_problem(response) or f"HTTP {response.status_code}"
+        print(f"Could not list organizations: {problem}")
