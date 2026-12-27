@@ -40,15 +40,43 @@ python docs/analyses/tourism-spending.py
 ## Command Line Usage
 
 `pip install open-ksa` gives you an `open-ksa` command. You do not need to know an
-organization ID up front -- `browse` searches and lets you pick:
+organization ID up front. `browse` searches and lets you pick:
 
 ```bash
-open-ksa browse --query water
+open-ksa browse --query tourism
 ```
 
-This lists matching organizations, asks you to pick one, lists its datasets, asks you to
-pick one, and downloads it into the current directory (`--dest` to choose another). Once
-you already know an ID, `download` skips straight to it:
+Type a number to pick, or a word to search. Part of a session (lines left out are shown as `...`):
+
+```text
+Organizations
+-------------
+ 1) ministry of tourism (267 datasets)
+ 2) saudi red sea authority (30 datasets)
+...
+Type a number, a word to search, or q to quit: 1
+267 datasets, showing the first 20
+...
+Type a number, a word to search, or q to quit: expenditure
+22 datasets match 'expenditure', showing the first 20
+Datasets
+--------
+ 1) Inbound Visitors expenditure and nights for Tourism by purpose of trip 2025
+ 2) Inbound Visitors expenditure and nights for Tourism by age gender 2025
+...
+Type a number, a word to search, or q to quit: 1
+Saved: ...
+Downloaded 2 resource(s) to .
+First rows of Visitors expenditure nights Tourism trip2025csv_7065ee41.csv
+العام | نوع السياحة | الغرض الرئيسي للزيارة | عدد سياح المبيت | الإنفاق السياحي بالريال | عدد الليالي
+2025 | الوافدة | أخرى | 1477572 | 2,820,729,550 | 5,728,579
+...
+```
+
+Words narrow the datasets by title, and every word must be in the title. After the download, the first
+rows of one saved file are shown (CSV first, then `.xlsx`; `.xls` files are not shown). Files go into
+the current directory (`--dest` to choose another). Once you already know an ID, `download` skips
+straight to it:
 
 ```bash
 open-ksa download --dataset-id 8b0dd655-2f5b-449c-a9d6-4d279e16e54e

@@ -1,3 +1,21 @@
+v0.3.1: browse finds a dataset by word and shows its first rows
+
+What was broken
+- `open-ksa browse` listed organizations twice, first as a table of raw IDs.
+- Only the first 20 datasets of an organization could be picked, and there was no way to search them.
+- Typing 0 picked the last item in the list.
+
+What works now
+- Type a word to search organizations, or to narrow datasets by title.
+- A number that is not on the list asks again.
+- After a download, the first rows of a saved CSV or Excel file are shown.
+
+What behaves differently
+- `openpyxl` is installed with the package, to read Excel files.
+- Interactive dataset lists are sorted by title.
+- `browse_datasets` and `select_and_sample` return None when you quit at a prompt, and a wrong entry no longer raises `ValueError`.
+- `open-ksa browse` no longer prints "No dataset selected." when you quit or nothing is found. It still exits with code 1.
+
 v0.3.0: downloads save real files again
 
 What was broken
