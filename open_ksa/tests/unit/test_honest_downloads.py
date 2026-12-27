@@ -13,7 +13,12 @@ downloader = importlib.import_module("open_ksa.downloader")
 notebook = importlib.import_module("open_ksa.notebook")
 cli = importlib.import_module("open_ksa.cli")
 
-REJECTED = b"<html><head><title>Request Rejected</title></head><body>The requested URL was rejected.</body></html>"
+# The platform's real refusal page, saved 2026-12-27 with the support ID blanked. It arrives as HTTP 200.
+REJECTED = (
+    b"<html><head><title>Request Rejected</title></head><body>The requested URL was rejected. "
+    b"Please consult with your administrator.<br><br>Your support ID is: 00000000000000000000<br><br>"
+    b"<a href='javascript:history.back();'>[Go Back]</a></body></html>"
+)
 DATA = b"year,visitors\n" * 40
 
 
