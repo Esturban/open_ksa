@@ -16,7 +16,8 @@ requires-python = ">=3.9.1"
 dependencies = [
     "requests>=2.32.3",
     "urllib3>=2.2.3",
-    "tqdm>=4.0.0"
+    "tqdm>=4.0.0",
+    "openpyxl>=3.1"
 ]
 keywords = ["open data", "KSA", "datasets", "API"]
 classifiers = [
