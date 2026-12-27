@@ -9,6 +9,7 @@ files = importlib.import_module("open_ksa.download_file")
 resource_module = importlib.import_module("open_ksa.get_dataset_resource")
 many_module = importlib.import_module("open_ksa.get_dataset_resources")
 org_module = importlib.import_module("open_ksa.organizations")
+org_resources_module = importlib.import_module("open_ksa.get_org_resources")
 downloader = importlib.import_module("open_ksa.downloader")
 notebook = importlib.import_module("open_ksa.notebook")
 cli = importlib.import_module("open_ksa.cli")
@@ -234,3 +235,101 @@ def test_at_most_four_datasets_at_once_by_default(monkeypatch, tmp_path, asked, 
     monkeypatch.setattr(many_module, "get_dataset_resource", lambda **kwargs: None)
     many_module.get_dataset_resources(["a"], output_dir=str(tmp_path), max_workers=asked)
     assert seen == [used]
+
+
+NOT_FOUND = "no dataset with this ID on the platform"
+
+
+@pytest.mark.parametrize(
+    "answer, message",
+    [
+        (Response(status=404, payload={"message": "Dataset Not Found"}), NOT_FOUND),
+        (Response(status=403, payload={"message": "Forbidden"}), "HTTP 403"),
+        (Response(payload={"message": "odd"}), "the platform did not return a file list"),
+    ],
+)
+def test_metadata_without_a_file_list_gives_one_plain_line(use, tmp_path, capsys, answer, message):
+    use(Session(answer))
+    assert resource_module.get_dataset_resource("ds-1", output_dir=str(tmp_path)) is None
+    assert capsys.readouterr().out == f"Nothing saved for dataset ds-1: {message}\n"
+    assert run_download(tmp_path) == 1
+    assert capsys.readouterr().out == f"Download failed: dataset ds-1: {message}\n"
+
+
+def test_small_file_counts_as_saved_on_every_run(use, tmp_path, capsys):
+    use(Session(metadata("tiny"), {"tiny-id": Response(b"a,b\n1,2\n")}))
+    for _ in range(2):
+        stats = resource_module.get_dataset_resource("ds-1", output_dir=str(tmp_path))
+        assert (stats["downloaded"], stats["failed"]) == (1, 0)
+        assert run_download(tmp_path) == 0
+    assert "Failed" not in capsys.readouterr().out
+
+
+def test_python_call_names_failures_when_other_files_save(use, tmp_path, capsys):
+    answers = {"good-id": Response(DATA), "bad-id": Response(b"NO DATA FOUND"), "worse-id": Response(status=404)}
+    use(Session(metadata("good", "bad", "worse"), answers))
+    resource_module.get_dataset_resource("ds-1", output_dir=str(tmp_path))
+    assert capsys.readouterr().out == (
+        "Some files failed for dataset ds-1: bad_bad-id.csv: the platform has no data for this file; "
+        "worse_worse-id.csv: HTTP 404\n"
+    )
+
+
+class OrgSession:
+    def __init__(self, *answers):
+        self.answers = list(answers)
+        self.calls = 0
+
+    def get(self, url, **kwargs):
+        self.calls += 1
+        answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+def use_org(monkeypatch, *answers):
+    session = OrgSession(*answers)
+    monkeypatch.setattr(org_resources_module.SingletonSession, "get_instance", lambda: session)
+    return session
+
+
+ORG = {
+    "nameEn": "Org",
+    "id": "o-1",
+    "datasets": [{"id": "d1", "titleEn": "Remittances", "titleAr": "x"}, {"id": "d2", "titleAr": "عنوان"}, {"id": "d3"}],
+}
+
+
+def test_org_resources_returns_titles(monkeypatch, slept):
+    session = use_org(monkeypatch, Response(REJECTED), Response(payload=ORG))
+    result = org_resources_module.get_org_resources(org_id="o-1")
+    assert result["dataset_ids"] == ["d1", "d2", "d3"]
+    assert result["dataset_titles"] == {"d1": "Remittances", "d2": "عنوان", "d3": "d3"}
+    assert session.calls == 2 and slept == [1]
+
+
+@pytest.mark.parametrize(
+    "answer, message, tries",
+    [
+        (Response(REJECTED), "the platform refused the request (Request Rejected)", 3),
+        (requests.ConnectionError("x"), "could not connect to the platform", 3),
+        (Response(status=404, payload={"message": "x"}), "no organization with this ID on the platform", 1),
+        (Response(b"junk"), "the platform sent an unreadable answer", 1),
+        (Response(payload={"message": "x"}), "the platform did not return the organization", 1),
+    ],
+)
+def test_org_resources_failure_is_one_plain_line(monkeypatch, capsys, answer, message, tries):
+    session = use_org(monkeypatch, answer)
+    assert org_resources_module.get_org_resources(org_id="o-1") is None
+    assert capsys.readouterr().out == f"Nothing found for organization o-1: {message}\n"
+    assert session.calls == tries
+
+
+@pytest.mark.parametrize("titles, shown", [({"d1": "Remittances"}, "Remittances"), (None, "d1")])
+def test_browse_datasets_shows_titles_when_there_are_any(monkeypatch, titles, shown):
+    data = {"dataset_ids": ["d1"]}
+    if titles:
+        data["dataset_titles"] = titles
+    monkeypatch.setattr(notebook, "get_org_resources", lambda **kwargs: data)
+    assert notebook.browse_datasets("o-1", interactive=False)[0]["title"] == shown

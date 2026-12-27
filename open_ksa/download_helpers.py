@@ -27,6 +27,20 @@ def response_problem(response) -> str:
     return ""
 
 
+def dataset_problem(response, payload) -> str:
+    """Why a metadata answer has no file list, or an empty string if it has one."""
+    if getattr(response, "status_code", None) == 404:
+        return "no dataset with this ID on the platform"
+    problem = response_problem(response)
+    if problem:
+        return problem
+    if payload is None:
+        return "the platform sent an unreadable answer"
+    if "resources" not in payload:
+        return "the platform did not return a file list"
+    return ""
+
+
 def error_reason(exc: Exception) -> str:
     """A request error in plain words."""
     if isinstance(exc, requests.Timeout):

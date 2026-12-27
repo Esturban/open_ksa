@@ -5,7 +5,7 @@ from .download_helpers import (
     is_public_url,
     resource_file_name,
     resource_format,
-    response_problem,
+    dataset_problem,
 )
 from .ssl_adapter import SingletonSession
 import requests
@@ -54,11 +54,13 @@ def get_dataset_resource(
         headers=headers,
     )
 
-    # Check if the response contains valid JSON
+    # Check that the response is a file list
     try:
         dataset_data = dataset_response.json()
     except requests.exceptions.JSONDecodeError:
-        problem = response_problem(dataset_response) or "the platform sent an unreadable answer"
+        dataset_data = None
+    problem = dataset_problem(dataset_response, dataset_data)
+    if problem:
         print(f"Nothing saved for dataset {dataset_id}: {problem}")
         return None
     parent_dir = output_dir
@@ -170,7 +172,7 @@ def get_dataset_resource(
                 session, safe_url, fallback_headers, resource_file_path
             )
 
-        if file_size > 250:
+        if file_size > 0:
             if verbose:
                 print(f"Downloaded and saved file: {resource_file_path}")
             stats["downloaded"] += 1
@@ -188,5 +190,7 @@ def get_dataset_resource(
         else:
             why = "the dataset has no files"
         print(f"Nothing saved for dataset {dataset_id}: {why}")
+    elif failures:
+        print(f"Some files failed for dataset {dataset_id}: {'; '.join(failures)}")
 
     return stats

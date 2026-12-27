@@ -13,10 +13,10 @@ import requests
 from . import config, reader_adapters
 from .download_file import download_file
 from .download_helpers import (
+    dataset_problem,
     get_with_retry,
     is_public_url,
     resource_file_name,
-    response_problem,
     save_stream_to_file,
 )
 from .get_org_resources import get_org_resources
@@ -144,12 +144,14 @@ def _fetch_dataset_payload(dataset_id: str) -> Dict[str, object]:
         params={"version": "-1", "dataset": dataset_id},
         headers=_default_headers(),
     )
-    response.raise_for_status()
     try:
-        return response.json()
+        payload = response.json()
     except ValueError:
-        problem = response_problem(response) or "the platform sent an unreadable answer"
+        payload = None
+    problem = dataset_problem(response, payload)
+    if problem:
         raise requests.RequestException(f"dataset {dataset_id}: {problem}")
+    return payload
 
 
 def _resource_from_payload(resource_payload: Dict[str, object], dataset_id: str, organization_id: str = "") -> Resource:
