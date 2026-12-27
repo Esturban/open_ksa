@@ -18,6 +18,8 @@ are shown.
 
 You need Python 3.9.1 or newer. If the platform turns a request away, wait a few minutes and run it again.
 
+It works from inside Saudi Arabia. From other countries, the platform may not answer.
+
 ## Questions you could answer
 
 | Question | Dataset | Publisher |
