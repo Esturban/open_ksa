@@ -109,7 +109,9 @@ def main():
             {"label": "Measure", "options": ["Total spending", "Per night"]},
         ],
         "views": views,
-        "source": "Ministry of Tourism: " + source_links({k: v[0] for k, v in DATASETS.items()}),
+        "source": "Ministry of Tourism: " + source_links(
+            {key: f"{title} ({who})" for (key, (title, _)), who in
+             zip(DATASETS.items(), ("from abroad", "residents"))}),
         "period": "Calendar year 2025",
         "downloaded": max(date_a, date_b).isoformat(),
         "limit": "The files give totals by destination, not why people came or what they bought, "

@@ -83,7 +83,7 @@ def main():
     first, last = min(dates), max(dates)
     weekend = 100 * sum(date.weekday() in (4, 5) for date in dates) / len(dates)
     everything = [region for rows in quarters.values() for region in rows]
-    per_day = len(everything) / ((dt.date(2026, 9, 30) - dt.date(2025, 1, 1)).days + 1)
+    per_day = len(everything) / ((last - first).days + 1)
     national = {key: len(rows) for key, rows in quarters.items()}
     changes = [national[(2026, q)] / national[(2025, q)] - 1 for q in (1, 2, 3)]
     require(min(changes) < 0 < max(changes), "there is now a steady trend: rewrite the headline")
@@ -106,8 +106,9 @@ def main():
         "period": f"{first.day} {first:%B %Y} to {last.day} {last:%B %Y}",
         "downloaded": downloaded.isoformat(),
         "limit": "These are requests to enforce an eviction, not evictions carried out, and the "
-                 f"files do not say why. The daily figure counts every calendar day, although "
-                 f"only {weekend:.0f}% of requests are dated on a Friday or Saturday.",
+                 f"files do not say why. Eid holidays have days with no requests and move each year, "
+                 f"so part of the Q1 and Q2 changes is timing. The daily figure counts every day; "
+                 f"{weekend:.0f}% of requests are dated on a Friday or Saturday.",
     })
 
 

@@ -56,9 +56,9 @@ def source_links(datasets):
 
 
 def write_page(name, page):
-    """Put the page's data inside chart.html and save it next to this script."""
+    """Put the page's data inside chart.html.in and save it next to this script."""
     data = json.dumps(page, ensure_ascii=False).replace("</", "<\\/")
-    html = (HERE / "chart.html").read_text(encoding="utf-8")
+    html = (HERE / "chart.html.in").read_text(encoding="utf-8")
     html = html.replace("__TITLE__", page["question"]).replace("__DATA__", data)
     target = HERE / f"{name}.html"
     target.write_text(html, encoding="utf-8")
