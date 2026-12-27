@@ -4,6 +4,24 @@
 
 `open-ksa` is a Python package designed to facilitate downloading and managing datasets from the Kingdom of Saudi Arabia's Open Data portal. It provides a set of utilities to fetch organization information, retrieve dataset resources, and download data files efficiently. This package is ideal for developers and data engineers looking to programmatically access and work with KSA open data.
 
+## Why use open data
+
+Public data lets you check a question yourself instead of relying on a guess or a headline. Each
+analysis below is a short Python script that downloads the files and builds one interactive page.
+
+- Where do tourists spend their money in Saudi Arabia?
+  [page](docs/analyses/tourism-spending.html), [script](docs/analyses/tourism-spending.py)
+- Are eviction requests rising in Saudi Arabia?
+  [page](docs/analyses/eviction-requests.html), [script](docs/analyses/eviction-requests.py)
+
+GitHub shows a page as source code. To see it, clone the repository and open the `.html` file in a
+browser. To rebuild it from the latest files, run these from the repository root:
+
+```bash
+pip install .
+python docs/analyses/tourism-spending.py
+```
+
 ## Installation
 
 Install the package via pip:
