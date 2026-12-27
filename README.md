@@ -81,7 +81,7 @@ for org in orgs['content'][:10]:
 ```python
 from open_ksa import get_dataset_resource
 
-dataset_id = 'e63563d0-3312-48f3-8786-7c3e2af61fe7'
+dataset_id = '9a8e5d8d-8ddf-483f-9568-b2959d9daa98'  # Health centres by region
 get_dataset_resource(dataset_id, verbose=True)
 ```
 
@@ -107,9 +107,9 @@ get_dataset_resources(dataset_ids=dataset_ids[:10],
 import open_ksa as ok
 
 def main():
-    orgs = ok.organizations()
-    ks = orgs['content'][3]['publisherID']  # Select organization by index
-    resources = ok.get_org_resources(org_id=ks)
+    orgs = ok.organizations(search='central bank')  # 35 datasets; some publishers have over 1,000
+    org_id = orgs['content'][0]['publisherID']
+    resources = ok.get_org_resources(org_id=org_id)
     dataset_ids = resources['dataset_ids']
 
     ok.get_dataset_resources(dataset_ids=dataset_ids,
@@ -138,7 +138,7 @@ Tests are located in the `open_ksa/tests` directory. From a fresh clone:
 
 ```bash
 git clone https://github.com/Esturban/open_ksa.git && cd open_ksa
-git checkout dev  # the CLI and console script live here until this branch merges to master
+git checkout dev  # the latest changes land here first
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest open_ksa/tests
 ```
