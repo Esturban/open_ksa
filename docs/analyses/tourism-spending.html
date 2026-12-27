@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Where do tourists spend their money in Saudi Arabia?</title>
+<style>
+:root { --page:#f9f9f7; --card:#fcfcfb; --ink:#0b0b0b; --soft:#52514e; --line:#d9d8d1;
+  --bar:#2a78d6; --on:#184f95; --link:#1c5cab; }
+@media (prefers-color-scheme: dark) {
+  :root { --page:#0d0d0d; --card:#1a1a19; --ink:#fff; --soft:#c3c2b7; --line:#383835;
+    --bar:#3987e5; --on:#86b6ef; --link:#86b6ef; }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--ink);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:760px; margin:0 auto; padding:20px 16px 28px; }
+.question, .unit, footer { color:var(--soft); }
+.question { margin:0 0 4px; }
+h1 { margin:0 0 8px; font-size:clamp(21px,4.5vw,28px); line-height:1.2; text-wrap:balance; }
+p { margin:0 0 12px; }
+#controls { display:flex; flex-wrap:wrap; gap:10px 20px; margin:16px 0 10px; }
+fieldset { border:0; margin:0; padding:0; display:flex; gap:6px; align-items:center; }
+legend { float:left; margin-right:8px; color:var(--soft); }
+.pick, select { font:inherit; color:var(--ink); background:var(--card); min-height:36px;
+  border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; }
+.pick[aria-pressed="true"] { border-color:var(--bar); box-shadow:inset 0 0 0 1px var(--bar);
+  font-weight:600; }
+figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:10px;
+  padding:12px; position:relative; }
+.unit { margin:0 0 8px; font-size:13px; }
+.mark { font:inherit; color:inherit; background:none; border:0; border-radius:4px; padding:0;
+  cursor:pointer; min-width:0; font-variant-numeric:tabular-nums; }
+.mark i { display:block; background:var(--bar); }
+.mark:hover i, .mark:focus-visible i, .mark.on i { background:var(--on); }
+.mark:focus-visible, .pick:focus-visible, select:focus-visible, a:focus-visible,
+summary:focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+.rows .mark { display:grid; grid-template-columns:118px 1fr 58px; gap:8px; align-items:center;
+  width:100%; height:30px; text-align:left; font-size:13px; }
+.rows i { height:18px; min-width:2px; border-radius:0 4px 4px 0; }
+.rows .value { text-align:right; }
+.columns { display:flex; gap:4px; height:320px; border-bottom:1px solid var(--line); }
+.columns .mark { flex:1; display:flex; flex-direction:column; justify-content:flex-end;
+  align-items:center; font-size:12px; }
+.columns i { width:70%; max-width:56px; border-radius:4px 4px 0 0; }
+.axis { display:flex; gap:4px; font-size:12px; color:var(--soft); margin-top:4px; }
+.axis span { flex:1; text-align:center; white-space:nowrap; }
+#tip { position:absolute; z-index:1; max-width:260px; background:var(--card); color:var(--ink);
+  border:1px solid var(--soft); border-radius:8px; padding:8px 10px; font-size:13px;
+  pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.18); }
+#tip strong { display:block; }
+#tip div { color:var(--soft); }
+details { margin:12px 0; }
+summary { cursor:pointer; }
+table { border-collapse:collapse; width:100%; font-size:13px; margin-top:8px; }
+th, td { text-align:left; vertical-align:top; padding:4px 8px 4px 0;
+  border-bottom:1px solid var(--line); }
+footer { font-size:13px; margin-top:14px; }
+footer p { margin-bottom:6px; }
+a { color:var(--link); overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <p class="question" id="question"></p>
+  <h1 id="headline"></h1>
+  <p id="summary"></p>
+  <div id="controls"></div>
+  <figure>
+    <p class="unit" id="unit"></p>
+    <div id="chart" role="group" aria-labelledby="unit"></div>
+    <div class="axis" id="axis"></div>
+    <div id="tip" role="status" hidden></div>
+  </figure>
+  <p class="unit">Hover, tap or use the arrow keys on a bar for details.</p>
+  <details><summary>Show as a table</summary><table id="table"></table></details>
+  <footer>
+    <p><b>Source:</b> <span id="source"></span></p>
+    <p><b>Period:</b> <span id="period"></span>. <b>Downloaded:</b> <span id="downloaded"></span>.</p>
+    <p><b>What this does not show:</b> <span id="limit"></span></p>
+  </footer>
+</main>
+<script type="application/json" id="data">{"question": "Where do tourists spend their money in Saudi Arabia?", "headline": "Of every 100 riyals visitors from abroad spend, 85 go to Makkah region", "summary": "Residents travelling inside the country spread it out more: of every 100 riyals, Riyadh 31 and Makkah 30. Overnight trips, 2025.", "layout": "rows", "controls": [{"label": "Visitors", "options": ["From abroad", "Residents"]}, {"label": "Measure", "options": ["Total spending", "Per night"]}], "views": {"0,0": {"unit": "Total spending by visitors from abroad, SAR", "items": [{"label": "Makkah", "value": 149394885351.34, "text": "149.4bn", "detail": ["SAR 149.39 billion spent (84.6% of the total)", "407.0 million nights", "SAR 367 per night"]}, {"label": "Riyadh", "value": 9141565957.0, "text": "9.1bn", "detail": ["SAR 9.14 billion spent (5.2% of the total)", "30.2 million nights", "SAR 303 per night"]}, {"label": "Eastern Province", "value": 6472249333.0, "text": "6.5bn", "detail": ["SAR 6.47 billion spent (3.7% of the total)", "18.7 million nights", "SAR 346 per night"]}, {"label": "Madinah", "value": 3633947378.1299996, "text": "3.6bn", "detail": ["SAR 3.63 billion spent (2.1% of the total)", "20.7 million nights", "SAR 176 per night"]}, {"label": "Tabuk", "value": 2424681176.24, "text": "2.4bn", "detail": ["SAR 2.42 billion spent (1.4% of the total)", "13.6 million nights", "SAR 178 per night"]}, {"label": "Qassim", "value": 1434170538.9, "text": "1.4bn", "detail": ["SAR 1.43 billion spent (0.8% of the total)", "17.3 million nights", "SAR 83 per night"]}, {"label": "Al Jawf", "value": 1279631602.38, "text": "1.3bn", "detail": ["SAR 1.28 billion spent (0.7% of the total)", "11.5 million nights", "SAR 111 per night"]}, {"label": "Asir", "value": 1016672123.5999999, "text": "1.0bn", "detail": ["SAR 1.02 billion spent (0.6% of the total)", "12.5 million nights", "SAR 81 per night"]}, {"label": "Hail", "value": 755346065.3, "text": "0.76bn", "detail": ["SAR 0.76 billion spent (0.4% of the total)", "8.6 million nights", "SAR 88 per night"]}, {"label": "Northern Borders", "value": 752135078.5, "text": "0.75bn", "detail": ["SAR 0.75 billion spent (0.4% of the total)", "2.6 million nights", "SAR 284 per night"]}, {"label": "Najran", "value": 216828367.85, "text": "0.22bn", "detail": ["SAR 0.22 billion spent (0.1% of the total)", "3.8 million nights", "SAR 58 per night"]}, {"label": "Jazan", "value": 69848317.65, "text": "0.07bn", "detail": ["SAR 0.07 billion spent (0.0% of the total)", "0.8 million nights", "SAR 85 per night"]}, {"label": "Al Bahah", "value": 36801403.220000006, "text": "0.04bn", "detail": ["SAR 0.04 billion spent (0.0% of the total)", "0.3 million nights", "SAR 105 per night"]}]}, "0,1": {"unit": "SAR per night, visitors from abroad", "items": [{"label": "Makkah", "value": 367.0668976607318, "text": "367", "detail": ["SAR 149.39 billion spent (84.6% of the total)", "407.0 million nights", "SAR 367 per night"]}, {"label": "Eastern Province", "value": 346.2838615198269, "text": "346", "detail": ["SAR 6.47 billion spent (3.7% of the total)", "18.7 million nights", "SAR 346 per night"]}, {"label": "Riyadh", "value": 302.64976981700244, "text": "303", "detail": ["SAR 9.14 billion spent (5.2% of the total)", "30.2 million nights", "SAR 303 per night"]}, {"label": "Northern Borders", "value": 284.40560393952023, "text": "284", "detail": ["SAR 0.75 billion spent (0.4% of the total)", "2.6 million nights", "SAR 284 per night"]}, {"label": "Tabuk", "value": 177.96435123611207, "text": "178", "detail": ["SAR 2.42 billion spent (1.4% of the total)", "13.6 million nights", "SAR 178 per night"]}, {"label": "Madinah", "value": 175.62658145979893, "text": "176", "detail": ["SAR 3.63 billion spent (2.1% of the total)", "20.7 million nights", "SAR 176 per night"]}, {"label": "Al Jawf", "value": 110.86084599048593, "text": "111", "detail": ["SAR 1.28 billion spent (0.7% of the total)", "11.5 million nights", "SAR 111 per night"]}, {"label": "Al Bahah", "value": 105.20127042842158, "text": "105", "detail": ["SAR 0.04 billion spent (0.0% of the total)", "0.3 million nights", "SAR 105 per night"]}, {"label": "Hail", "value": 88.118562962899, "text": "88", "detail": ["SAR 0.76 billion spent (0.4% of the total)", "8.6 million nights", "SAR 88 per night"]}, {"label": "Jazan", "value": 84.71997784006764, "text": "85", "detail": ["SAR 0.07 billion spent (0.0% of the total)", "0.8 million nights", "SAR 85 per night"]}, {"label": "Qassim", "value": 83.02968223907551, "text": "83", "detail": ["SAR 1.43 billion spent (0.8% of the total)", "17.3 million nights", "SAR 83 per night"]}, {"label": "Asir", "value": 81.27710349144576, "text": "81", "detail": ["SAR 1.02 billion spent (0.6% of the total)", "12.5 million nights", "SAR 81 per night"]}, {"label": "Najran", "value": 57.65485211922995, "text": "58", "detail": ["SAR 0.22 billion spent (0.1% of the total)", "3.8 million nights", "SAR 58 per night"]}]}, "1,0": {"unit": "Total spending by residents, SAR", "items": [{"label": "Riyadh", "value": 39744145097.0, "text": "39.7bn", "detail": ["SAR 39.74 billion spent (31.3% of the total)", "129.2 million nights", "SAR 308 per night"]}, {"label": "Makkah", "value": 38615455034.8, "text": "38.6bn", "detail": ["SAR 38.62 billion spent (30.4% of the total)", "163.0 million nights", "SAR 237 per night"]}, {"label": "Eastern Province", "value": 14624904754.0, "text": "14.6bn", "detail": ["SAR 14.62 billion spent (11.5% of the total)", "68.4 million nights", "SAR 214 per night"]}, {"label": "Madinah", "value": 9015413270.7, "text": "9.0bn", "detail": ["SAR 9.02 billion spent (7.1% of the total)", "39.5 million nights", "SAR 228 per night"]}, {"label": "Asir", "value": 5282957246.0, "text": "5.3bn", "detail": ["SAR 5.28 billion spent (4.2% of the total)", "37.7 million nights", "SAR 140 per night"]}, {"label": "Tabuk", "value": 4256672083.5, "text": "4.3bn", "detail": ["SAR 4.26 billion spent (3.3% of the total)", "18.1 million nights", "SAR 235 per night"]}, {"label": "Jazan", "value": 3377110797.0, "text": "3.4bn", "detail": ["SAR 3.38 billion spent (2.7% of the total)", "28.3 million nights", "SAR 119 per night"]}, {"label": "Qassim", "value": 3066150038.3, "text": "3.1bn", "detail": ["SAR 3.07 billion spent (2.4% of the total)", "18.3 million nights", "SAR 167 per night"]}, {"label": "Hail", "value": 2665468042.5, "text": "2.7bn", "detail": ["SAR 2.67 billion spent (2.1% of the total)", "15.2 million nights", "SAR 175 per night"]}, {"label": "Al Jawf", "value": 2068901811.4, "text": "2.1bn", "detail": ["SAR 2.07 billion spent (1.6% of the total)", "12.2 million nights", "SAR 169 per night"]}, {"label": "Najran", "value": 1795379796.1, "text": "1.8bn", "detail": ["SAR 1.80 billion spent (1.4% of the total)", "16.3 million nights", "SAR 110 per night"]}, {"label": "Northern Borders", "value": 1646655193.0, "text": "1.6bn", "detail": ["SAR 1.65 billion spent (1.3% of the total)", "8.6 million nights", "SAR 192 per night"]}, {"label": "Al Bahah", "value": 917327464.4000001, "text": "0.92bn", "detail": ["SAR 0.92 billion spent (0.7% of the total)", "9.2 million nights", "SAR 100 per night"]}]}, "1,1": {"unit": "SAR per night, residents", "items": [{"label": "Riyadh", "value": 307.53965880199644, "text": "308", "detail": ["SAR 39.74 billion spent (31.3% of the total)", "129.2 million nights", "SAR 308 per night"]}, {"label": "Makkah", "value": 236.87895472729403, "text": "237", "detail": ["SAR 38.62 billion spent (30.4% of the total)", "163.0 million nights", "SAR 237 per night"]}, {"label": "Tabuk", "value": 234.84197225186554, "text": "235", "detail": ["SAR 4.26 billion spent (3.3% of the total)", "18.1 million nights", "SAR 235 per night"]}, {"label": "Madinah", "value": 228.30289436054647, "text": "228", "detail": ["SAR 9.02 billion spent (7.1% of the total)", "39.5 million nights", "SAR 228 per night"]}, {"label": "Eastern Province", "value": 213.96588107832017, "text": "214", "detail": ["SAR 14.62 billion spent (11.5% of the total)", "68.4 million nights", "SAR 214 per night"]}, {"label": "Northern Borders", "value": 192.1913577480307, "text": "192", "detail": ["SAR 1.65 billion spent (1.3% of the total)", "8.6 million nights", "SAR 192 per night"]}, {"label": "Hail", "value": 175.2572487378927, "text": "175", "detail": ["SAR 2.67 billion spent (2.1% of the total)", "15.2 million nights", "SAR 175 per night"]}, {"label": "Al Jawf", "value": 168.91076462486396, "text": "169", "detail": ["SAR 2.07 billion spent (1.6% of the total)", "12.2 million nights", "SAR 169 per night"]}, {"label": "Qassim", "value": 167.4519047595902, "text": "167", "detail": ["SAR 3.07 billion spent (2.4% of the total)", "18.3 million nights", "SAR 167 per night"]}, {"label": "Asir", "value": 140.1268160866144, "text": "140", "detail": ["SAR 5.28 billion spent (4.2% of the total)", "37.7 million nights", "SAR 140 per night"]}, {"label": "Jazan", "value": 119.29931867027838, "text": "119", "detail": ["SAR 3.38 billion spent (2.7% of the total)", "28.3 million nights", "SAR 119 per night"]}, {"label": "Najran", "value": 110.07019988382233, "text": "110", "detail": ["SAR 1.80 billion spent (1.4% of the total)", "16.3 million nights", "SAR 110 per night"]}, {"label": "Al Bahah", "value": 99.7533334101787, "text": "100", "detail": ["SAR 0.92 billion spent (0.7% of the total)", "9.2 million nights", "SAR 100 per night"]}]}}, "source": "Ministry of Tourism: <a href=\"https://open.data.gov.sa/en/datasets/view/8b0dd655-2f5b-449c-a9d6-4d279e16e54e\">Visitors expenditure and nights for Tourism by main destination regionsdestinations 2025<\/a>; <a href=\"https://open.data.gov.sa/en/datasets/view/5d3ebe4b-c759-4a09-a81b-22732d69308b\">Visitors expenditure and nights for Tourism by main destination regions destinations 2025<\/a>", "period": "Calendar year 2025", "downloaded": "2026-12-27", "limit": "The files give totals by destination, not why people came or what they bought, and they cover overnight tourists only, not day trips."}</script>
+<script>
+const data = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const chart = $("chart"), tip = $("tip");
+const picked = data.controls.map(() => 0);
+
+function make(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function hide() {
+  tip.hidden = true;
+  chart.querySelectorAll(".on").forEach((mark) => mark.classList.remove("on"));
+}
+
+function show(mark, item) {
+  hide();
+  mark.classList.add("on");
+  tip.replaceChildren(make("strong", item.label), ...item.detail.map((line) => make("div", line)));
+  tip.hidden = false;
+  const box = tip.parentElement.getBoundingClientRect();
+  const bar = mark.querySelector("i").getBoundingClientRect();
+  const left = bar.left - box.left + (data.layout === "rows" ? 24 : bar.width / 2 - tip.offsetWidth / 2);
+  const above = mark.querySelector(data.layout === "rows" ? "i" : ".value").getBoundingClientRect();
+  let top = above.top - box.top - tip.offsetHeight - 6;
+  if (top < 0) top = bar.bottom - box.top + 8;
+  tip.style.left = Math.max(6, Math.min(left, box.width - tip.offsetWidth - 6)) + "px";
+  tip.style.top = top + "px";
+}
+
+function draw() {
+  const view = data.views[picked.join(",")];
+  const largest = Math.max(...view.items.map((item) => item.value), 1);
+  $("unit").textContent = view.unit;
+  hide();
+  chart.className = data.layout;
+  chart.replaceChildren(...view.items.map((item, index) => {
+    const mark = make("button", undefined, "mark");
+    mark.type = "button";
+    mark.tabIndex = index ? -1 : 0;
+    mark.setAttribute("aria-label", item.label + ": " + item.detail.join(", "));
+    const bar = make("i");
+    const size = 100 * item.value / largest;
+    const value = make("span", item.text, "value");
+    if (data.layout === "rows") {
+      const track = make("span");
+      bar.style.width = size + "%";
+      track.append(bar);
+      mark.append(make("span", item.label), track, value);
+    } else {
+      bar.style.height = size * 0.72 + "%";  // leaves room for the tooltip
+      mark.append(value, bar);
+    }
+    mark.addEventListener("pointerenter", () => show(mark, item));
+    mark.addEventListener("focus", () => show(mark, item));
+    mark.addEventListener("click", () => { mark.focus(); show(mark, item); });
+    return mark;
+  }));
+  $("axis").replaceChildren(...(data.layout === "columns"
+    ? view.items.map((item) => make("span", item.short)) : []));
+  const head = make("tr");
+  head.append(make("th", data.layout === "rows" ? "Region" : "Quarter"), make("th", "Details"));
+  $("table").replaceChildren(head, ...view.items.map((item) => {
+    const row = make("tr");
+    row.append(make("td", item.label), make("td", item.detail.join("; ")));
+    return row;
+  }));
+}
+
+chart.addEventListener("keydown", (event) => {
+  const marks = [...chart.children];
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+  if (event.key === "Escape") hide();
+  if (!step) return;
+  event.preventDefault();
+  const next = marks[(marks.indexOf(document.activeElement) + step + marks.length) % marks.length];
+  marks.forEach((mark) => { mark.tabIndex = mark === next ? 0 : -1; });
+  next.focus();
+});
+chart.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") hide(); });
+document.addEventListener("pointerdown", (event) => { if (!chart.contains(event.target)) hide(); });
+
+data.controls.forEach((control, number) => {
+  const group = make("fieldset");
+  group.append(make("legend", control.label));
+  if (control.menu) {
+    const menu = make("select");
+    menu.setAttribute("aria-label", control.label);
+    control.options.forEach((name, i) => menu.add(new Option(name, i)));
+    menu.addEventListener("change", () => { picked[number] = Number(menu.value); draw(); });
+    group.append(menu);
+  } else {
+    control.options.forEach((name, i) => {
+      const button = make("button", name, "pick");
+      button.type = "button";
+      button.setAttribute("aria-pressed", i === 0);
+      button.addEventListener("click", () => {
+        picked[number] = i;
+        group.querySelectorAll(".pick").forEach((b) => b.setAttribute("aria-pressed", b === button));
+        draw();
+      });
+      group.append(button);
+    });
+  }
+  $("controls").append(group);
+});
+
+["question", "headline", "summary", "period", "downloaded", "limit"].forEach((key) => {
+  $(key).textContent = data[key];
+});
+$("source").innerHTML = data.source;  // links built by the Python script
+draw();
+</script>
+</body>
+</html>

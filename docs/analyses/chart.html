@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>__TITLE__</title>
+<style>
+:root { --page:#f9f9f7; --card:#fcfcfb; --ink:#0b0b0b; --soft:#52514e; --line:#d9d8d1;
+  --bar:#2a78d6; --on:#184f95; --link:#1c5cab; }
+@media (prefers-color-scheme: dark) {
+  :root { --page:#0d0d0d; --card:#1a1a19; --ink:#fff; --soft:#c3c2b7; --line:#383835;
+    --bar:#3987e5; --on:#86b6ef; --link:#86b6ef; }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--ink);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:760px; margin:0 auto; padding:20px 16px 28px; }
+.question, .unit, footer { color:var(--soft); }
+.question { margin:0 0 4px; }
+h1 { margin:0 0 8px; font-size:clamp(21px,4.5vw,28px); line-height:1.2; text-wrap:balance; }
+p { margin:0 0 12px; }
+#controls { display:flex; flex-wrap:wrap; gap:10px 20px; margin:16px 0 10px; }
+fieldset { border:0; margin:0; padding:0; display:flex; gap:6px; align-items:center; }
+legend { float:left; margin-right:8px; color:var(--soft); }
+.pick, select { font:inherit; color:var(--ink); background:var(--card); min-height:36px;
+  border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; }
+.pick[aria-pressed="true"] { border-color:var(--bar); box-shadow:inset 0 0 0 1px var(--bar);
+  font-weight:600; }
+figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:10px;
+  padding:12px; position:relative; }
+.unit { margin:0 0 8px; font-size:13px; }
+.mark { font:inherit; color:inherit; background:none; border:0; border-radius:4px; padding:0;
+  cursor:pointer; min-width:0; font-variant-numeric:tabular-nums; }
+.mark i { display:block; background:var(--bar); }
+.mark:hover i, .mark:focus-visible i, .mark.on i { background:var(--on); }
+.mark:focus-visible, .pick:focus-visible, select:focus-visible, a:focus-visible,
+summary:focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+.rows .mark { display:grid; grid-template-columns:118px 1fr 58px; gap:8px; align-items:center;
+  width:100%; height:30px; text-align:left; font-size:13px; }
+.rows i { height:18px; min-width:2px; border-radius:0 4px 4px 0; }
+.rows .value { text-align:right; }
+.columns { display:flex; gap:4px; height:320px; border-bottom:1px solid var(--line); }
+.columns .mark { flex:1; display:flex; flex-direction:column; justify-content:flex-end;
+  align-items:center; font-size:12px; }
+.columns i { width:70%; max-width:56px; border-radius:4px 4px 0 0; }
+.axis { display:flex; gap:4px; font-size:12px; color:var(--soft); margin-top:4px; }
+.axis span { flex:1; text-align:center; white-space:nowrap; }
+#tip { position:absolute; z-index:1; max-width:260px; background:var(--card); color:var(--ink);
+  border:1px solid var(--soft); border-radius:8px; padding:8px 10px; font-size:13px;
+  pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.18); }
+#tip strong { display:block; }
+#tip div { color:var(--soft); }
+details { margin:12px 0; }
+summary { cursor:pointer; }
+table { border-collapse:collapse; width:100%; font-size:13px; margin-top:8px; }
+th, td { text-align:left; vertical-align:top; padding:4px 8px 4px 0;
+  border-bottom:1px solid var(--line); }
+footer { font-size:13px; margin-top:14px; }
+footer p { margin-bottom:6px; }
+a { color:var(--link); overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <p class="question" id="question"></p>
+  <h1 id="headline"></h1>
+  <p id="summary"></p>
+  <div id="controls"></div>
+  <figure>
+    <p class="unit" id="unit"></p>
+    <div id="chart" role="group" aria-labelledby="unit"></div>
+    <div class="axis" id="axis"></div>
+    <div id="tip" role="status" hidden></div>
+  </figure>
+  <p class="unit">Hover, tap or use the arrow keys on a bar for details.</p>
+  <details><summary>Show as a table</summary><table id="table"></table></details>
+  <footer>
+    <p><b>Source:</b> <span id="source"></span></p>
+    <p><b>Period:</b> <span id="period"></span>. <b>Downloaded:</b> <span id="downloaded"></span>.</p>
+    <p><b>What this does not show:</b> <span id="limit"></span></p>
+  </footer>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const data = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const chart = $("chart"), tip = $("tip");
+const picked = data.controls.map(() => 0);
+
+function make(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function hide() {
+  tip.hidden = true;
+  chart.querySelectorAll(".on").forEach((mark) => mark.classList.remove("on"));
+}
+
+function show(mark, item) {
+  hide();
+  mark.classList.add("on");
+  tip.replaceChildren(make("strong", item.label), ...item.detail.map((line) => make("div", line)));
+  tip.hidden = false;
+  const box = tip.parentElement.getBoundingClientRect();
+  const bar = mark.querySelector("i").getBoundingClientRect();
+  const left = bar.left - box.left + (data.layout === "rows" ? 24 : bar.width / 2 - tip.offsetWidth / 2);
+  const above = mark.querySelector(data.layout === "rows" ? "i" : ".value").getBoundingClientRect();
+  let top = above.top - box.top - tip.offsetHeight - 6;
+  if (top < 0) top = bar.bottom - box.top + 8;
+  tip.style.left = Math.max(6, Math.min(left, box.width - tip.offsetWidth - 6)) + "px";
+  tip.style.top = top + "px";
+}
+
+function draw() {
+  const view = data.views[picked.join(",")];
+  const largest = Math.max(...view.items.map((item) => item.value), 1);
+  $("unit").textContent = view.unit;
+  hide();
+  chart.className = data.layout;
+  chart.replaceChildren(...view.items.map((item, index) => {
+    const mark = make("button", undefined, "mark");
+    mark.type = "button";
+    mark.tabIndex = index ? -1 : 0;
+    mark.setAttribute("aria-label", item.label + ": " + item.detail.join(", "));
+    const bar = make("i");
+    const size = 100 * item.value / largest;
+    const value = make("span", item.text, "value");
+    if (data.layout === "rows") {
+      const track = make("span");
+      bar.style.width = size + "%";
+      track.append(bar);
+      mark.append(make("span", item.label), track, value);
+    } else {
+      bar.style.height = size * 0.72 + "%";  // leaves room for the tooltip
+      mark.append(value, bar);
+    }
+    mark.addEventListener("pointerenter", () => show(mark, item));
+    mark.addEventListener("focus", () => show(mark, item));
+    mark.addEventListener("click", () => { mark.focus(); show(mark, item); });
+    return mark;
+  }));
+  $("axis").replaceChildren(...(data.layout === "columns"
+    ? view.items.map((item) => make("span", item.short)) : []));
+  const head = make("tr");
+  head.append(make("th", data.layout === "rows" ? "Region" : "Quarter"), make("th", "Details"));
+  $("table").replaceChildren(head, ...view.items.map((item) => {
+    const row = make("tr");
+    row.append(make("td", item.label), make("td", item.detail.join("; ")));
+    return row;
+  }));
+}
+
+chart.addEventListener("keydown", (event) => {
+  const marks = [...chart.children];
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+  if (event.key === "Escape") hide();
+  if (!step) return;
+  event.preventDefault();
+  const next = marks[(marks.indexOf(document.activeElement) + step + marks.length) % marks.length];
+  marks.forEach((mark) => { mark.tabIndex = mark === next ? 0 : -1; });
+  next.focus();
+});
+chart.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") hide(); });
+document.addEventListener("pointerdown", (event) => { if (!chart.contains(event.target)) hide(); });
+
+data.controls.forEach((control, number) => {
+  const group = make("fieldset");
+  group.append(make("legend", control.label));
+  if (control.menu) {
+    const menu = make("select");
+    menu.setAttribute("aria-label", control.label);
+    control.options.forEach((name, i) => menu.add(new Option(name, i)));
+    menu.addEventListener("change", () => { picked[number] = Number(menu.value); draw(); });
+    group.append(menu);
+  } else {
+    control.options.forEach((name, i) => {
+      const button = make("button", name, "pick");
+      button.type = "button";
+      button.setAttribute("aria-pressed", i === 0);
+      button.addEventListener("click", () => {
+        picked[number] = i;
+        group.querySelectorAll(".pick").forEach((b) => b.setAttribute("aria-pressed", b === button));
+        draw();
+      });
+      group.append(button);
+    });
+  }
+  $("controls").append(group);
+});
+
+["question", "headline", "summary", "period", "downloaded", "limit"].forEach((key) => {
+  $(key).textContent = data[key];
+});
+$("source").innerHTML = data.source;  // links built by the Python script
+draw();
+</script>
+</body>
+</html>
