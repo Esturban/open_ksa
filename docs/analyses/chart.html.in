@@ -146,7 +146,7 @@ function draw() {
   $("axis").replaceChildren(...(data.layout === "columns"
     ? view.items.map((item) => make("span", item.short)) : []));
   const head = make("tr");
-  head.append(make("th", data.layout === "rows" ? "Region" : "Quarter"), make("th", "Details"));
+  head.append(make("th", data.layout === "rows" ? "Main destination" : "Quarter"), make("th", "Details"));
   $("table").replaceChildren(head, ...view.items.map((item) => {
     const row = make("tr");
     row.append(make("td", item.label), make("td", item.detail.join("; ")));
@@ -164,6 +164,7 @@ chart.addEventListener("keydown", (event) => {
   marks.forEach((mark) => { mark.tabIndex = mark === next ? 0 : -1; });
   next.focus();
 });
+chart.addEventListener("focusout", (event) => { if (!chart.contains(event.relatedTarget)) hide(); });
 chart.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") hide(); });
 document.addEventListener("pointerdown", (event) => { if (!chart.contains(event.target)) hide(); });
 

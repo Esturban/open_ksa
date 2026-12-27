@@ -56,8 +56,19 @@ def load():
             require(row[REFERENCE] not in seen, f"request listed twice: {row[REFERENCE]}")
             seen.add(row[REFERENCE])
             dates.append(date)
+        months = {date.month for date in dates[-len(rows):]}
+        expected = set(range(3 * quarter - 2, 3 * quarter + 1))
+        require(months == expected, f"Q{quarter} {year} has requests for months {sorted(months)}, "
+                                    f"not all of {sorted(expected)}")
         quarters[(year, quarter)] = [REGIONS[row[REGION]] for row in rows]
     return quarters, dates, max(downloaded)
+
+
+def per_working_day(dates, year, quarter):
+    """Requests per Sunday-to-Thursday date that has at least one request."""
+    days = [d for d in dates if (d.year, (d.month - 1) // 3 + 1) == (year, quarter)]
+    working = [d for d in days if d.weekday() not in (4, 5)]
+    return len(working) / len(set(working))
 
 
 def view(counts, place):
@@ -91,6 +102,8 @@ def main():
     views = {"0": view(national, "all of Saudi Arabia")}
     for i, name in enumerate(names, start=1):
         views[str(i)] = view({key: rows.count(name) for key, rows in quarters.items()}, name)
+    before, after = [per_working_day(dates, year, 2) for year in (2025, 2026)]
+    require(abs(after / before - 1) < 0.02, "Q2 per working day has moved: rewrite the note")
     top_two = 100 * sum(everything.count(name) for name in names[:2]) / len(everything)
     write_page("eviction-requests", {
         "question": "Are eviction requests rising in Saudi Arabia?",
@@ -107,7 +120,9 @@ def main():
         "downloaded": downloaded.isoformat(),
         "limit": "These are requests to enforce an eviction, not evictions carried out, and the "
                  f"files do not say why. Eid holidays have days with no requests and move each year, "
-                 f"so part of the Q1 and Q2 changes is timing. The daily figure counts every day; "
+                 f"so part of the Q1 and Q2 changes is timing. Per working day, Q2 was about the same "
+                 f"in both years: {before:.0f} requests in 2025 and {after:.0f} in 2026 (Sunday to "
+                 f"Thursday dates with requests). The daily figure in the headline counts every day; "
                  f"{weekend:.0f}% of requests are dated on a Friday or Saturday.",
     })
 

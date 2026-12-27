@@ -1,4 +1,4 @@
-"""Where do tourists spend their money in Saudi Arabia?
+"""Which Saudi region is the main destination for tourist spending?
 
 From the repository root:  pip install .
 Then, from any folder:     python path/to/docs/analyses/tourism-spending.py
@@ -73,13 +73,14 @@ def view(regions, measure, who):
         billions = f"{value / 1e9:.2f}bn" if value < 1e9 else f"{value / 1e9:.1f}bn"
         text = billions if measure == 0 else f"{value:,.0f}"
         detail = [
-            f"SAR {sums[SPEND] / 1e9:,.2f} billion spent ({share:.1f}% of the total)",
-            f"{sums[NIGHTS] / 1e6:,.1f} million nights",
+            f"SAR {sums[SPEND] / 1e9:,.2f} billion on trips mainly here ({share:.1f}% of all)",
+            f"{sums[NIGHTS] / 1e6:,.1f} million nights on those trips",
             f"SAR {per_night:,.0f} per night",
         ]
         items.append({"label": name, "value": value, "text": text, "detail": detail})
     items.sort(key=lambda item: -item["value"])
-    unit = f"Total spending by {who}, SAR" if measure == 0 else f"SAR per night, {who}"
+    what = "Total spending, SAR" if measure == 0 else "Spending per night, SAR"
+    unit = f"{what}: {who}, by main destination region"
     return {"unit": unit, "items": items}
 
 
@@ -90,19 +91,21 @@ def main():
     ]
     total = sum(sums[SPEND] for sums in inbound.values())
     share = round(100 * inbound["Makkah"][SPEND] / total)
-    require(share > 50, "Makkah no longer takes most inbound spending: rewrite the headline")
+    require(share > 50, "Makkah no longer leads inbound spending: rewrite the headline")
     home = sum(sums[SPEND] for sums in domestic.values())
     top = sorted(domestic, key=lambda name: -domestic[name][SPEND])[:2]
-    rest = " and ".join(f"{name} {100 * domestic[name][SPEND] / home:.0f}" for name in top)
+    first, second = [(name, 100 * domestic[name][SPEND] / home) for name in top]
     views = {}
     for i, (regions, who) in enumerate(((inbound, "visitors from abroad"), (domestic, "residents"))):
         for measure in (0, 1):
             views[f"{i},{measure}"] = view(regions, measure, who)
     write_page("tourism-spending", {
-        "question": "Where do tourists spend their money in Saudi Arabia?",
-        "headline": f"Of every 100 riyals visitors from abroad spend, {share} go to Makkah region",
-        "summary": f"Residents travelling inside the country spread it out more: of every 100 "
-                   f"riyals, {rest}. Overnight trips, 2025.",
+        "question": "Which Saudi region is the main destination for tourist spending?",
+        "headline": f"Of every 100 riyals visitors from abroad spend, {share} are on trips "
+                    "mainly to Makkah region",
+        "summary": f"Residents are more spread out: of every 100 riyals they spend on trips inside "
+                   f"the country, {first[1]:.0f} are on trips with {first[0]} region as the main "
+                   f"destination and {second[1]:.0f} with {second[0]} region. Overnight trips, 2025.",
         "layout": "rows",
         "controls": [
             {"label": "Visitors", "options": ["From abroad", "Residents"]},
@@ -115,7 +118,9 @@ def main():
         "period": "Calendar year 2025",
         "downloaded": max(date_a, date_b).isoformat(),
         "limit": "The files give totals by destination, not why people came or what they bought, "
-                 "and they cover overnight tourists only, not day trips.",
+                 "and they cover overnight tourists only, not day trips. Each tourist appears to be "
+                 "counted once, at their main destination, so spending in Madinah on a Makkah trip "
+                 "may appear under Makkah.",
     })
 
 
