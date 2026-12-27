@@ -11,6 +11,7 @@ from .ssl_adapter import SingletonSession
 import requests
 import os
 import time
+from tqdm import tqdm
 
 
 def get_dataset_resource(
@@ -182,6 +183,11 @@ def get_dataset_resource(
             stats["failed"] += 1
             failures.append(f"{file_name}: {failure}")
 
+    if stats["downloaded"]:
+        files = "file" if stats["downloaded"] == 1 else "files"
+        # tqdm.write keeps the progress bar of get_dataset_resources intact.
+        tqdm.write(f"Saved {stats['downloaded']} {files} to {parent_dir}")
+
     if not stats["downloaded"]:
         if failures:
             why = "; ".join(failures)
@@ -190,7 +196,7 @@ def get_dataset_resource(
         else:
             why = "the dataset has no files"
         print(f"Nothing saved for dataset {dataset_id}: {why}")
-    elif failures:
+    if stats["downloaded"] and failures:
         print(f"Some files failed for dataset {dataset_id}: {'; '.join(failures)}")
 
     return stats

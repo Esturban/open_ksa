@@ -270,6 +270,7 @@ def test_python_call_names_failures_when_other_files_save(use, tmp_path, capsys)
     use(Session(metadata("good", "bad", "worse"), answers))
     resource_module.get_dataset_resource("ds-1", output_dir=str(tmp_path))
     assert capsys.readouterr().out == (
+        f"Saved 1 file to {tmp_path}\n"
         "Some files failed for dataset ds-1: bad_bad-id.csv: the platform has no data for this file; "
         "worse_worse-id.csv: HTTP 404\n"
     )
@@ -472,3 +473,35 @@ def test_organization_list_failure_is_one_plain_line(monkeypatch, capsys, answer
     assert len(calls) == tries
     with pytest.raises(requests.RequestException, match="did not return the organization list"):
         downloader.fetch_and_load(query="health")
+
+
+def test_command_says_where_each_file_is(use, tmp_path, capsys):
+    use(Session(metadata("good"), {"good-id": Response(DATA)}))
+    assert run_download(tmp_path) == 0
+    path = tmp_path / "unknown-org" / "ds-1" / "good_good-id.csv"
+    assert capsys.readouterr().out == f"Saved: {path}\nDownloaded 1 resource(s) to {tmp_path}\n"
+
+
+def test_command_lists_at_most_ten_saved_files(use, tmp_path, capsys):
+    names = [f"f{number:02d}" for number in range(12)]
+    use(Session(metadata(*names), {f"{name}-id": Response(DATA) for name in names}))
+    assert run_download(tmp_path) == 0
+    out = capsys.readouterr().out
+    assert out.count("Saved: ") == 10
+    assert "and 2 more\nDownloaded 12 resource(s)" in out
+
+
+@pytest.mark.parametrize("names, count", [(("a",), "1 file"), (("a", "b"), "2 files")])
+def test_python_call_says_where_files_are(use, tmp_path, capsys, names, count):
+    use(Session(metadata(*names), {f"{name}-id": Response(DATA) for name in names}))
+    stats = resource_module.get_dataset_resource("ds-1", output_dir=str(tmp_path))
+    assert capsys.readouterr().out == f"Saved {count} to {tmp_path}\n"
+    assert stats["downloaded"] == len(names)
+
+
+def test_saved_line_goes_through_tqdm_so_the_progress_bar_survives(use, monkeypatch, tmp_path):
+    use(Session(metadata("a"), {"a-id": Response(DATA)}))
+    written = []
+    monkeypatch.setattr(resource_module.tqdm, "write", written.append)
+    many_module.get_dataset_resources(["ds-1"], output_dir=str(tmp_path), show_progress=True)
+    assert written == [f"Saved 1 file to {tmp_path}"]

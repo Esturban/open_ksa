@@ -50,15 +50,22 @@ def download_cli(dataset_id: Optional[str] = None, organization_id: Optional[str
     return manifest
 
 
+MAX_LISTED_FILES = 10
+
+
 def _report(manifest: DownloadManifest, dest: str) -> int:
     """Say what is on disk and what failed. Returns 1 if anything failed or nothing was saved."""
     saved = 0
     for entry in manifest.entries:
         if entry.download_status in {"downloaded", "skipped"}:
             saved += 1
+            if saved <= MAX_LISTED_FILES:
+                print(f"Saved: {entry.local_path}")
         else:
             name = os.path.basename(entry.local_path) or entry.resource_id or f"dataset {entry.dataset_id}"
             print(f"Failed: {name}: {entry.reason}")
+    if saved > MAX_LISTED_FILES:
+        print(f"and {saved - MAX_LISTED_FILES} more")
     if not saved:
         why = "" if manifest.entries else " No files were found for that ID, or the platform did not answer."
         print(f"Nothing was saved to {dest}.{why}")
