@@ -1,11 +1,10 @@
 [build-system]
-requires = ["setuptools", "wheel", "setuptools_scm"]
+requires = ["setuptools", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "open_ksa"
-#version = "0.1.2"
-dynamic = ["version"]
+version = "0.3.0"
 
 description = "Commands to download datasets from the Open Data portal of the Kingdom of Saudi Arabia (KSA)."
 authors = [
@@ -17,7 +16,6 @@ requires-python = ">=3.9.1"
 dependencies = [
     "requests>=2.32.3",
     "urllib3>=2.2.3",
-    "setuptools_scm>=8.0.0",
     "tqdm>=4.0.0"
 ]
 keywords = ["open data", "KSA", "datasets", "API"]
@@ -54,12 +52,6 @@ exclude = ["open_ksa.tests*"]
 
 [tool.setuptools.package-data]
 open_ksa = ["examples/*", "!examples/opendata/*"]
-
-[tool.setuptools_scm]
-version_scheme = "guess-next-dev"
-local_scheme = "no-local-version"
-# Releases also carry date tags (v2026.09.04-abc1234), which are not versions: read only v0.2.0 style tags.
-git_describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "v[0-9].*", "--match", "[0-9].*"]
 
 [tool.pytest.ini_options]
 # Scope discovery to the real test suite -- without this, pytest's default
