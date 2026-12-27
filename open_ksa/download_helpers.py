@@ -4,11 +4,57 @@ import os
 import re
 import shutil
 import tempfile
+import time
 from typing import Any, Iterator, List
 from urllib.parse import urlparse
 
+import requests
+
 MAX_NAME_LENGTH = 80
 RESOURCE_ID_LENGTH = 8
+REQUEST_TIMEOUT = 10  # seconds to wait for the platform on each try
+RETRY_PAUSES = (1, 2)  # seconds before the second and third try
+
+
+def response_problem(response) -> str:
+    """Why the platform's answer is an error, or an empty string if it is not one."""
+    status = getattr(response, "status_code", None)
+    if isinstance(status, int) and status >= 400:
+        return f"HTTP {status}"
+    content = getattr(response, "content", None)
+    if isinstance(content, bytes) and content.startswith(b"<html") and b"<title>Request Rejected</title>" in content[:500]:
+        return "the platform refused the request (Request Rejected)"
+    return ""
+
+
+def error_reason(exc: Exception) -> str:
+    """A request error in plain words."""
+    if isinstance(exc, requests.Timeout):
+        return "the platform did not answer in time"
+    if isinstance(exc, requests.ConnectionError):
+        return "could not connect to the platform"
+    return str(exc)
+
+
+def _is_transient(response) -> bool:
+    status = getattr(response, "status_code", None)
+    if isinstance(status, int) and (status == 429 or status >= 500):
+        return True
+    return "Request Rejected" in response_problem(response)
+
+
+def get_with_retry(get, url: str, **kwargs):
+    """Call `get`, trying again after failures that usually pass: no connection, timeout, 429, 5xx, refusal."""
+    for pause in RETRY_PAUSES:
+        try:
+            response = get(url, timeout=REQUEST_TIMEOUT, **kwargs)
+        except (requests.ConnectionError, requests.Timeout):
+            pass
+        else:
+            if not _is_transient(response):
+                return response
+        time.sleep(pause)
+    return get(url, timeout=REQUEST_TIMEOUT, **kwargs)
 
 
 def resource_format(url: str, declared: str) -> str:

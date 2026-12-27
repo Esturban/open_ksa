@@ -1,4 +1,5 @@
 import requests
+from .download_helpers import REQUEST_TIMEOUT
 from .ssl_adapter import SingletonSession
 
 
@@ -27,7 +28,9 @@ def get_org_resources(
     # Make the request using the custom session
     while attempt < max_attempts:
         attempt += 1
-        response = session.get(org_url, params=params, headers=headers)
+        response = session.get(
+            org_url, params=params, headers=headers, timeout=REQUEST_TIMEOUT
+        )
         try:
             data = response.json()
             if data.get("nameEn"):

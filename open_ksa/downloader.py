@@ -12,7 +12,13 @@ import requests
 
 from . import config, reader_adapters
 from .download_file import download_file
-from .download_helpers import save_stream_to_file, is_public_url, resource_file_name
+from .download_helpers import (
+    get_with_retry,
+    is_public_url,
+    resource_file_name,
+    response_problem,
+    save_stream_to_file,
+)
 from .get_org_resources import get_org_resources
 from .models import (
     CompletenessSummary,
@@ -132,13 +138,18 @@ def _download_headers(dataset_id: str) -> Dict[str, str]:
 
 def _fetch_dataset_payload(dataset_id: str) -> Dict[str, object]:
     session = SingletonSession.get_instance()
-    response = session.get(
+    response = get_with_retry(
+        session.get,
         "https://open.data.gov.sa/data/api/datasets/resources",
         params={"version": "-1", "dataset": dataset_id},
         headers=_default_headers(),
     )
     response.raise_for_status()
-    return response.json()
+    try:
+        return response.json()
+    except ValueError:
+        problem = response_problem(response) or "the platform sent an unreadable answer"
+        raise requests.RequestException(f"dataset {dataset_id}: {problem}")
 
 
 def _resource_from_payload(resource_payload: Dict[str, object], dataset_id: str, organization_id: str = "") -> Resource:
@@ -340,6 +351,7 @@ def _download_resource(resource: Resource, dest: str, sample_size: int) -> Tuple
         local_path,
         resource_id=resource.resource_id,
     )
+    failure = getattr(file_size, "reason", "download_failed")
     if file_size == 0 and is_public_url(safe_url):
         file_size = download_file(
             session,
@@ -365,7 +377,7 @@ def _download_resource(resource: Resource, dest: str, sample_size: int) -> Tuple
             download_status="failed",
             validation_status=validation_status,
             table_load_status=table_status,
-            reason="download_failed",
+            reason=failure,
             attempted_at=attempted_at,
         )
         return entry, sample

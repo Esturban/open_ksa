@@ -2,6 +2,7 @@ import os
 import concurrent.futures
 from tqdm import tqdm  # Import tqdm for progress bar
 
+from .download_helpers import error_reason
 from .get_dataset_resource import get_dataset_resource
 
 
@@ -22,7 +23,7 @@ def get_dataset_resources(
         output_dir (str, optional): The directory to save the downloaded files. Defaults to f"opendata/org_resources".
         verbose (bool, optional): Whether to print verbose output. Defaults to False.
         ext_dir (bool, optional): The directory to save the downloaded files. Defaults to None.
-        max_workers (int, optional): The maximum number of workers to use for the concurrent download. Defaults to None.
+        max_workers (int, optional): The maximum number of workers to use for the concurrent download. None means 4.
         show_progress (bool, optional): Whether to show a progress bar for the downloads. Defaults to False.
 
     Returns:
@@ -41,14 +42,19 @@ def get_dataset_resources(
 
     # Function to download a single dataset resource
     def download_resource(dataset_id):
-        get_dataset_resource(
-            dataset_id=dataset_id,
-            allowed_exts=allowed_exts,
-            output_dir=output_dir,
-            headers=headers,
-            ext_dir=ext_dir,
-            verbose=verbose,
-        )
+        try:
+            get_dataset_resource(
+                dataset_id=dataset_id,
+                allowed_exts=allowed_exts,
+                output_dir=output_dir,
+                headers=headers,
+                ext_dir=ext_dir,
+                verbose=verbose,
+            )
+        except Exception as exc:  # report it and carry on with the other datasets
+            print(f"Download failed for dataset {dataset_id}: {error_reason(exc)}")
+
+    max_workers = max_workers or 4  # the platform takes 4 requests at once
 
     # Download each dataset and save it to the directory
     if show_progress:

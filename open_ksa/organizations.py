@@ -3,6 +3,8 @@ import json
 import csv
 import os
 
+from .download_helpers import REQUEST_TIMEOUT
+
 
 def organizations(
     headers=None, size=400, page=0, sort="datasetsCount,DESC", search=None, target=None
@@ -41,7 +43,10 @@ def organizations(
     headers.setdefault("sec-gpc", "1")
 
     response = requests.get(
-        "https://open.data.gov.sa/api/organizations", params=params, headers=headers
+        "https://open.data.gov.sa/api/organizations",
+        params=params,
+        headers=headers,
+        timeout=REQUEST_TIMEOUT,
     )
 
     if response.status_code == 200:

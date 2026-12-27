@@ -1,6 +1,12 @@
 from urllib.parse import urlparse, quote
 from .download_file import download_file
-from .download_helpers import is_public_url, resource_file_name, resource_format
+from .download_helpers import (
+    get_with_retry,
+    is_public_url,
+    resource_file_name,
+    resource_format,
+    response_problem,
+)
 from .ssl_adapter import SingletonSession
 import requests
 import os
@@ -41,7 +47,8 @@ def get_dataset_resource(
     # Create the session item for the requests instance
     session = SingletonSession.get_instance()
     dataset_params = {"version": "-1", "dataset": dataset_id}
-    dataset_response = session.get(
+    dataset_response = get_with_retry(
+        session.get,
         "https://open.data.gov.sa/data/api/datasets/resources",
         params=dataset_params,
         headers=headers,
@@ -51,8 +58,8 @@ def get_dataset_resource(
     try:
         dataset_data = dataset_response.json()
     except requests.exceptions.JSONDecodeError:
-        if verbose:
-            print(f"Failed to decode JSON for dataset {dataset_id}")
+        problem = response_problem(dataset_response) or "the platform sent an unreadable answer"
+        print(f"Nothing saved for dataset {dataset_id}: {problem}")
         return None
     parent_dir = output_dir
 
@@ -65,6 +72,8 @@ def get_dataset_resource(
         "downloaded": 0,
         "extensions": allowed_exts,
     }
+    failures = []
+    other_formats = set()
 
     for resource in dataset_data["resources"]:
         stats["total"] += 1
@@ -84,6 +93,7 @@ def get_dataset_resource(
             if verbose:
                 print(f"Skipping file with extension {file_extension}: {download_url}")
             stats["skipped"] += 1
+            other_formats.add(file_extension or "unknown")
             continue
         stats["checked"] += 1
         # URLs to try
@@ -143,6 +153,7 @@ def get_dataset_resource(
 
         # Attempt to download using the dataset resource download endpoint first (lr_url)
         file_size = download_file(session, lr_url, download_headers, resource_file_path)
+        failure = getattr(file_size, "reason", "no valid file received")
 
         # If lr_url did not return a valid file, fall back to the original (safe) URL
         if file_size == 0 and is_public_url(safe_url):
@@ -167,5 +178,15 @@ def get_dataset_resource(
             if verbose:
                 print(f"Failed to download a valid file for: {file_name}")
             stats["failed"] += 1
+            failures.append(f"{file_name}: {failure}")
+
+    if not stats["downloaded"]:
+        if failures:
+            why = "; ".join(failures)
+        elif other_formats:
+            why = f"no files in {', '.join(allowed_exts)}. It has: {', '.join(sorted(other_formats))}"
+        else:
+            why = "the dataset has no files"
+        print(f"Nothing saved for dataset {dataset_id}: {why}")
 
     return stats
