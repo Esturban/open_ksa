@@ -13,7 +13,10 @@ open-ksa browse --query tourism
 ```
 
 Then type `1` for the Ministry of Tourism, a word such as `occupancy` to find a dataset, and the number
-of the one you want. The file is saved in your folder and its first rows are shown.
+of the one you want. The files are saved in a new folder where you ran the command, and the first rows
+are shown.
+
+You need Python 3.9.1 or newer. If the platform turns a request away, wait a few minutes and run it again.
 
 ## Questions you could answer
 
