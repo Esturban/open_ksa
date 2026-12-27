@@ -1,0 +1,23 @@
+[
+  {
+    "question": "Which Saudi region is the main destination for tourist spending?",
+    "file": "docs/analyses/tourism-spending.html",
+    "datasets": [
+      "8b0dd655-2f5b-449c-a9d6-4d279e16e54e",
+      "5d3ebe4b-c759-4a09-a81b-22732d69308b"
+    ]
+  },
+  {
+    "question": "Are eviction requests rising in Saudi Arabia?",
+    "file": "docs/analyses/eviction-requests.html",
+    "datasets": [
+      "a2337556-ba2b-4cab-ad4e-be40bb78c441",
+      "b0cd18f5-9b32-42ce-af31-712ea8412b55",
+      "46220089-571c-4ad3-970a-7a1b2e964fea",
+      "8f078689-3721-4e0b-a85b-7411e56f0028",
+      "f553239d-e837-4410-8197-434f0c5075e0",
+      "b14506e3-7fc8-4026-ae36-ebf37abc89a6",
+      "dcf125e6-aabe-4ecc-8c3d-4ddc28bf1c0a"
+    ]
+  }
+]

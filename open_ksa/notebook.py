@@ -4,6 +4,9 @@ Provide simple NLTK-like textual traversal helpers for organizations -> datasets
 These implementations are intentionally lightweight and call existing package helpers where available.
 """
 from typing import Optional, List, Dict
+
+import requests
+
 from .organizations import organizations
 from .get_org_resources import get_org_resources
 
@@ -43,6 +46,8 @@ def browse_organizations(query: Optional[str] = None, limit: int = 20, interacti
     Returns list of org dicts when interactive=False; returns selected organization_id (str) when interactive=True.
     """
     res = organizations(search=query, size=limit)
+    if res is None:
+        raise requests.RequestException("the platform did not return the organization list")
     items = []
     for o in res.get("content", []):
         items.append({"organization_id": o.get("publisherID") or o.get("id"), "title": o.get("nameEn") or o.get("name"), "dataset_count": o.get("numberOfDatasets") or o.get("datasetsCount")})
@@ -59,7 +64,8 @@ def browse_datasets(organization_id: str, query: Optional[str] = None, limit: in
     if not data:
         return []
     dataset_ids = data.get("dataset_ids", [])
-    items = [{"dataset_id": did, "title": did, "resource_count": None} for did in dataset_ids[:limit]]
+    titles = data.get("dataset_titles", {})
+    items = [{"dataset_id": did, "title": titles.get(did, did), "resource_count": None} for did in dataset_ids[:limit]]
 
     if not interactive:
         return items

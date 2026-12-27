@@ -4,12 +4,37 @@
 
 `open-ksa` is a Python package designed to facilitate downloading and managing datasets from the Kingdom of Saudi Arabia's Open Data portal. It provides a set of utilities to fetch organization information, retrieve dataset resources, and download data files efficiently. This package is ideal for developers and data engineers looking to programmatically access and work with KSA open data.
 
+![A terminal installs open-ksa, downloads a Ministry of Tourism file and the result becomes a chart of spending by region](https://raw.githubusercontent.com/Esturban/open_ksa/master/docs/demo.gif)
+
 ## Installation
 
 Install the package via pip:
 
 ```bash
 pip install open-ksa
+```
+
+## Why use open data
+
+Public data lets you check a question yourself instead of relying on a guess or a headline. Each
+analysis below is a short Python script that downloads the files and builds one interactive page.
+
+- Which Saudi region is the main destination for tourist spending?
+  [page](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/tourism-spending.html), [script](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/tourism-spending.py)
+
+![Bar chart of 2025 spending by visitors from abroad by main destination region: 85 of every 100 riyals are on trips mainly to Makkah region](https://raw.githubusercontent.com/Esturban/open_ksa/master/docs/analyses/tourism-spending.png)
+
+- Are eviction requests rising in Saudi Arabia?
+  [page](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/eviction-requests.html), [script](https://github.com/Esturban/open_ksa/blob/master/docs/analyses/eviction-requests.py)
+
+![Column chart of eviction enforcement requests per quarter from Q1 2025 to Q3 2026, between 8,300 and 11,700, with no steady rise](https://raw.githubusercontent.com/Esturban/open_ksa/master/docs/analyses/eviction-requests.png)
+
+GitHub shows a page as source code. To see it, clone the repository and open the `.html` file in a
+browser. To rebuild it from the latest files, run these from the repository root:
+
+```bash
+pip install .
+python docs/analyses/tourism-spending.py
 ```
 
 ## Command Line Usage
@@ -26,8 +51,13 @@ pick one, and downloads it into the current directory (`--dest` to choose anothe
 you already know an ID, `download` skips straight to it:
 
 ```bash
-open-ksa download --dataset-id <dataset-id> --organization-id <organization-id>
+open-ksa download --dataset-id 8b0dd655-2f5b-449c-a9d6-4d279e16e54e
 ```
+
+The files land in `<dest>/<organization or unknown-org>/<dataset id>/`.
+
+If the platform refuses a file, wait a few minutes: it turns away repeated requests. It may also not
+answer from outside Saudi Arabia. It did not answer from a cloud server in Canada in December 2026.
 
 ## Key Features
 
@@ -40,7 +70,7 @@ open-ksa download --dataset-id <dataset-id> --organization-id <organization-id>
 ## Package Structure
 
 - `organizations()`: Fetches organization information from the KSA Open Data API. Supports saving results to JSON or CSV.
-- `get_org_resources(org_id)`: Retrieves organization name, ID, and dataset IDs for a given organization.
+- `get_org_resources(org_id=...)`: Retrieves organization name, ID, and dataset IDs for a given organization.
 - `get_dataset_resource(dataset_id, ...)`: Downloads all resources for a single dataset matching allowed file extensions.
 - `get_dataset_resources(dataset_ids, ...)`: Concurrently downloads resources for multiple datasets.
 - `download_file(session, url, headers, file_path, resource_id, ...)`: Low-level utility to download a file with error handling.
@@ -55,7 +85,7 @@ from open_ksa import organizations
 
 orgs = organizations()
 for org in orgs['content'][:10]:
-    print(org['name'])
+    print(org['nameEn'], org['numberOfDatasets'])
 ```
 
 ### 2. Download Resources for a Single Dataset
@@ -63,7 +93,7 @@ for org in orgs['content'][:10]:
 ```python
 from open_ksa import get_dataset_resource
 
-dataset_id = 'e63563d0-3312-48f3-8786-7c3e2af61fe7'
+dataset_id = '8b0dd655-2f5b-449c-a9d6-4d279e16e54e'  # Tourism spending by region, 2025
 get_dataset_resource(dataset_id, verbose=True)
 ```
 
@@ -89,9 +119,9 @@ get_dataset_resources(dataset_ids=dataset_ids[:10],
 import open_ksa as ok
 
 def main():
-    orgs = ok.organizations()
-    ks = orgs['content'][3]['publisherID']  # Select organization by index
-    resources = ok.get_org_resources(org_id=ks)
+    orgs = ok.organizations(search='central bank')  # 35 datasets; some publishers have over 1,000
+    org_id = orgs['content'][0]['publisherID']
+    resources = ok.get_org_resources(org_id=org_id)
     dataset_ids = resources['dataset_ids']
 
     ok.get_dataset_resources(dataset_ids=dataset_ids,
@@ -120,7 +150,7 @@ Tests are located in the `open_ksa/tests` directory. From a fresh clone:
 
 ```bash
 git clone https://github.com/Esturban/open_ksa.git && cd open_ksa
-git checkout dev  # the CLI and console script live here until this branch merges to master
+git checkout dev  # the latest changes land here first
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest open_ksa/tests
 ```

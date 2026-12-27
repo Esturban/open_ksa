@@ -1,11 +1,15 @@
 """CLI entrypoints for open_ksa."""
 
 import argparse
+import os
 from typing import List, Optional
+
+import requests
 
 from . import downloader
 from . import manifest as manifest_module
 from . import notebook
+from .download_helpers import error_reason
 from .models import DownloadManifest
 
 
@@ -44,6 +48,30 @@ def download_cli(dataset_id: Optional[str] = None, organization_id: Optional[str
     manifest_path = f"{dest.rstrip('/')}/manifest.json"
     manifest_module.write_manifest(manifest, manifest_path)
     return manifest
+
+
+MAX_LISTED_FILES = 10
+
+
+def _report(manifest: DownloadManifest, dest: str) -> int:
+    """Say what is on disk and what failed. Returns 1 if anything failed or nothing was saved."""
+    saved = 0
+    for entry in manifest.entries:
+        if entry.download_status in {"downloaded", "skipped"}:
+            saved += 1
+            if saved <= MAX_LISTED_FILES:
+                print(f"Saved: {entry.local_path}")
+        else:
+            name = os.path.basename(entry.local_path) or entry.resource_id or f"dataset {entry.dataset_id}"
+            print(f"Failed: {name}: {entry.reason}")
+    if saved > MAX_LISTED_FILES:
+        print(f"and {saved - MAX_LISTED_FILES} more")
+    if not saved:
+        why = "" if manifest.entries else " No files were found for that ID, or the platform did not answer."
+        print(f"Nothing was saved to {dest}.{why}")
+        return 1
+    print(f"Downloaded {saved} resource(s) to {dest}")
+    return 0 if saved == len(manifest.entries) else 1
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -89,16 +117,17 @@ def main(argv: Optional[List[str]] = None) -> int:
                 sample_size=args.sample_size,
                 formats=args.formats,
             )
-            print(f"Downloaded {len(manifest.entries)} resource(s) to {args.dest}")
-            return 0
+            return _report(manifest, args.dest)
 
         # No subcommand, or explicit `browse`, both land here.
         manifest = browse_cli(query=args.query, dest=args.dest)
         if manifest is None:
             print("No dataset selected.")
             return 1
-        print(f"Downloaded {len(manifest.entries)} resource(s) to {args.dest}")
-        return 0
+        return _report(manifest, args.dest)
+    except requests.RequestException as exc:
+        print(f"Download failed: {error_reason(exc)}")
+        return 1
     except (EOFError, KeyboardInterrupt):
         print("\nCancelled.")
         return 1

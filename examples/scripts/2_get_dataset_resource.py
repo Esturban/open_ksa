@@ -5,7 +5,7 @@ from open_ksa import get_dataset_resource
 
 def test_get_dataset_resource():
     # Define the dataset ID to test
-    dataset_id = "e63563d0-3312-48f3-8786-7c3e2af61fe7"
+    dataset_id = "8b0dd655-2f5b-449c-a9d6-4d279e16e54e"
 
     # Call the function with the test dataset ID
     get_dataset_resource(dataset_id, verbose=True)
