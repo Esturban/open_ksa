@@ -61,15 +61,15 @@ Type a number, a word to search, or q to quit: expenditure
 22 datasets match 'expenditure', showing the first 20
 Datasets
 --------
- 1) Inbound Visitors expenditure and nights for Tourism by purpose of trip 2025
- 2) Inbound Visitors expenditure and nights for Tourism by age gender 2025
+ 1) Inbound Visitors expenditure and nights for Tourism by age gender 2025
+ 2) Inbound Visitors expenditure and nights for Tourism by purpose of trip 2025
 ...
 Type a number, a word to search, or q to quit: 1
 Saved: ...
 Downloaded 2 resource(s) to .
-First rows of Visitors expenditure nights Tourism trip2025csv_7065ee41.csv
-العام | نوع السياحة | الغرض الرئيسي للزيارة | عدد سياح المبيت | الإنفاق السياحي بالريال | عدد الليالي
-2025 | الوافدة | أخرى | 1477572 | 2,820,729,550 | 5,728,579
+First rows of Visitors expend nights Tourism age gender2025csv_d86cb405.csv
+العام | نوع السياحة | الجنس | الفئة العمرية | عدد سياح المبيت | الإنفاق السياحي بالريال | عدد الليالي
+2025 | الوافدة | أنثى | 0-15 | 1,628,774 | 8,222,125,987 | 33179940
 ...
 ```
 
