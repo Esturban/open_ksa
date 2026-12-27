@@ -12,7 +12,7 @@ import requests
 
 MAX_NAME_LENGTH = 80
 RESOURCE_ID_LENGTH = 8
-REQUEST_TIMEOUT = 10  # seconds to wait for the platform on each try
+REQUEST_TIMEOUT = 7  # seconds to wait for the platform on each try
 RETRY_PAUSES = (1, 2)  # seconds before the second and third try
 
 
@@ -47,6 +47,8 @@ def error_reason(exc: Exception) -> str:
         return "the platform did not answer in time"
     if isinstance(exc, requests.ConnectionError):
         return "could not connect to the platform"
+    if isinstance(exc, requests.exceptions.ChunkedEncodingError):
+        return "the download was cut off"
     return str(exc)
 
 
@@ -62,7 +64,7 @@ def get_with_retry(get, url: str, **kwargs):
     for pause in RETRY_PAUSES:
         try:
             response = get(url, timeout=REQUEST_TIMEOUT, **kwargs)
-        except (requests.ConnectionError, requests.Timeout):
+        except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError):
             pass
         else:
             if not _is_transient(response):
@@ -77,6 +79,10 @@ def resource_format(url: str, declared: str) -> str:
     return (suffix or declared or "").strip().lower()
 
 
+def _safe_for_file_name(value: str) -> str:
+    return re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", value)
+
+
 def resource_file_name(url: str, name: str, declared: str, resource_id: str) -> str:
     """Local file name. The platform's links end in /download, so name and type come from its metadata.
 
@@ -85,8 +91,8 @@ def resource_file_name(url: str, name: str, declared: str, resource_id: str) -> 
     link_name = os.path.basename(urlparse(url).path)
     if os.path.splitext(link_name)[1]:
         return link_name
-    safe_name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", name or "").strip(" .")[:MAX_NAME_LENGTH]
-    extension = resource_format(url, declared) or "bin"
+    safe_name = _safe_for_file_name(name or "").strip(" .")[:MAX_NAME_LENGTH]
+    extension = _safe_for_file_name(resource_format(url, declared)) or "bin"
     return f"{safe_name or 'resource'}_{resource_id[:RESOURCE_ID_LENGTH]}.{extension}"
 
 

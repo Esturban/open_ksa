@@ -11,7 +11,7 @@ What works now
 
 What behaves differently
 - `open-ksa` exits with code 1 if anything failed or nothing was saved.
-- A request that is refused, times out or gets a server error is tried up to 3 times, with short pauses. Each try waits up to 10 seconds.
+- A request that is refused, times out or gets a server error is tried up to 3 times, with short pauses. Each try waits up to 7 seconds.
 - `get_dataset_resources` handles 4 datasets at once unless you set `max_workers`.
 - `get_dataset_resources` reports a dataset that fails and carries on with the others.
 

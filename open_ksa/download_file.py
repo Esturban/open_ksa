@@ -28,6 +28,22 @@ def _update_missing_ids(missing_file_path, resource_id, add):
             json.dump(list(missing_ids), f, indent=4)
 
 
+SPREADSHEET_EXTENSIONS = {".csv", ".xls", ".xlsx"}
+
+
+def _is_web_page(content: bytes, file_path: str) -> bool:
+    """True if the body is a web page rather than the file asked for."""
+    if os.path.splitext(file_path)[1].lower() not in SPREADSHEET_EXTENSIONS:
+        return content.startswith(b"<html>")
+    body = content.lstrip()
+    if body.startswith(b"\xef\xbb\xbf"):
+        body = body[3:].lstrip()
+    if not body[:20].lower().startswith((b"<!doctype html", b"<html")):
+        return False
+    # Some older .xls files are HTML tables, which are real data.
+    return b"<table" not in content.lower()
+
+
 class _Failed(int):
     """A size of zero that also says why nothing was saved."""
 
@@ -63,7 +79,7 @@ def download_file(
         content = response.content.decode(response.encoding or "utf-8", errors="ignore")
         if (
             content == "NO DATA FOUND"
-            or content.startswith("<html>")
+            or _is_web_page(response.content, file_path)
             or not content.strip()
         ):
             if verbose:

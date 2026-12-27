@@ -62,7 +62,7 @@ class TestGetDatasetResource(unittest.TestCase):
                 "Host": "open.data.gov.sa",
                 "Upgrade-Insecure-Requests": "1",
             },
-            timeout=10,
+            timeout=7,
         )
 
         # Assertions for the download process

@@ -333,3 +333,47 @@ def test_browse_datasets_shows_titles_when_there_are_any(monkeypatch, titles, sh
         data["dataset_titles"] = titles
     monkeypatch.setattr(notebook, "get_org_resources", lambda **kwargs: data)
     assert notebook.browse_datasets("o-1", interactive=False)[0]["title"] == shown
+
+
+def test_cut_off_download_is_retried_and_worded_plainly(tmp_path, slept):
+    cut = requests.exceptions.ChunkedEncodingError("('Connection broken: x', y)")
+    session = Session(None, {"a-id": cut})
+    size = files.download_file(session, "u/a-id/download", {}, str(tmp_path / "a.csv"))
+    assert size == 0 and size.reason == "the download was cut off"
+    assert len(session.calls) == 3 and slept == [1, 2]
+
+
+def test_slash_in_declared_format_does_not_crash(use, tmp_path):
+    use(Session(metadata("odd", fmt="csv/xlsx"), {"odd-id": Response(DATA)}))
+    assert run_download(tmp_path) == 0
+    assert [p.name for p in tmp_path.rglob("odd*")] == ["odd_odd-id.csv_xlsx"]
+
+
+@pytest.mark.parametrize("name", ["a.csv", "a.xls", "a.XLSX"])
+@pytest.mark.parametrize(
+    "body",
+    [b"<!DOCTYPE html><html><body>Error</body></html>", b"\xef\xbb\xbf \r\n<HTML lang='en'>Error</HTML>"],
+)
+def test_web_page_is_not_saved_as_a_spreadsheet(tmp_path, name, body):
+    session = Session(None, {"a-id": Response(body)})
+    size = files.download_file(session, "u/a-id/download", {}, str(tmp_path / name))
+    assert size == 0 and size.reason == "the platform sent a web page instead of the file"
+    assert not (tmp_path / name).exists()
+
+
+@pytest.mark.parametrize(
+    "name, body",
+    [
+        ("a.xls", b"<html><body><TABLE><tr><td>1</td></tr></TABLE></body></html>"),
+        ("a.xls", b"<!DOCTYPE html><table><tr><td>1</td></tr></table>"),
+        ("a.json", b'{"message": "error"}'),
+    ],
+)
+def test_html_tables_and_json_are_still_saved(tmp_path, name, body):
+    session = Session(None, {"a-id": Response(body)})
+    assert files.download_file(session, "u/a-id/download", {}, str(tmp_path / name)) == len(body)
+
+
+def test_a_platform_that_never_answers_fails_within_50_seconds_per_stage():
+    one_request = 3 * helpers.REQUEST_TIMEOUT + sum(helpers.RETRY_PAUSES)
+    assert 2 * one_request < 50  # the file and its fallback link
