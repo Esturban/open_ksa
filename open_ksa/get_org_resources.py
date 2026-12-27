@@ -1,5 +1,5 @@
 import requests
-from .download_helpers import REQUEST_TIMEOUT
+from .download_helpers import error_reason, get_with_retry, response_problem
 from .ssl_adapter import SingletonSession
 
 
@@ -22,27 +22,35 @@ def get_org_resources(
     # By finding the organization, visiting their page and copying the organization ID from the URL
     #
     params = {"version": "-1", "organization": org_id}
-    max_attempts = 3
-    attempt = 0
-    data = {}
-    # Make the request using the custom session
-    while attempt < max_attempts:
-        attempt += 1
-        response = session.get(
-            org_url, params=params, headers=headers, timeout=REQUEST_TIMEOUT
-        )
+    data = None
+    try:
+        response = get_with_retry(session.get, org_url, params=params, headers=headers)
+    except requests.RequestException as exc:
+        problem = error_reason(exc)
+    else:
         try:
             data = response.json()
-            if data.get("nameEn"):
-                break
-        except requests.exceptions.JSONDecodeError:
-            print(f"Failed to decode JSON for dataset {org_id}")
+        except ValueError:
+            pass
+        if getattr(response, "status_code", None) == 404:
+            problem = "no organization with this ID on the platform"
+        else:
+            problem = response_problem(response)
+        if not problem and data is None:
+            problem = "the platform sent an unreadable answer"
+        elif not problem and not data.get("nameEn"):
+            problem = "the platform did not return the organization"
 
-    if not data.get("nameEn"):
+    if problem:
+        print(f"Nothing found for organization {org_id}: {problem}")
         return None
 
     return {
         "organization_name": data["nameEn"],
         "organization_id": data["id"],
         "dataset_ids": [dataset["id"] for dataset in data["datasets"]],
+        "dataset_titles": {
+            dataset["id"]: dataset.get("titleEn") or dataset.get("titleAr") or dataset["id"]
+            for dataset in data["datasets"]
+        },
     }

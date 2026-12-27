@@ -64,7 +64,8 @@ def browse_datasets(organization_id: str, query: Optional[str] = None, limit: in
     if not data:
         return []
     dataset_ids = data.get("dataset_ids", [])
-    items = [{"dataset_id": did, "title": did, "resource_count": None} for did in dataset_ids[:limit]]
+    titles = data.get("dataset_titles", {})
+    items = [{"dataset_id": did, "title": titles.get(did, did), "resource_count": None} for did in dataset_ids[:limit]]
 
     if not interactive:
         return items

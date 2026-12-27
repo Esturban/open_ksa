@@ -58,7 +58,7 @@ open-ksa download --dataset-id <dataset-id> --organization-id <organization-id>
 ## Package Structure
 
 - `organizations()`: Fetches organization information from the KSA Open Data API. Supports saving results to JSON or CSV.
-- `get_org_resources(org_id)`: Retrieves organization name, ID, and dataset IDs for a given organization.
+- `get_org_resources(org_id=...)`: Retrieves organization name, ID, and dataset IDs for a given organization.
 - `get_dataset_resource(dataset_id, ...)`: Downloads all resources for a single dataset matching allowed file extensions.
 - `get_dataset_resources(dataset_ids, ...)`: Concurrently downloads resources for multiple datasets.
 - `download_file(session, url, headers, file_path, resource_id, ...)`: Low-level utility to download a file with error handling.
