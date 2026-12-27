@@ -1,3 +1,20 @@
+v0.3.0: downloads save real files again
+
+What was broken
+- The platform changed its download links, so 0.2.0 saved no files and showed no error.
+- The `open-ksa` command could say "Downloaded 1" when the download had failed.
+
+What works now
+- Files download again, under names taken from the dataset.
+- Failed files are listed by name with the reason.
+- A Python call that saves nothing prints why, even without `verbose=True`.
+
+What behaves differently
+- `open-ksa` exits with code 1 if anything failed or nothing was saved.
+- A request that is refused, times out or gets a server error is tried up to 3 times, with short pauses. Each try waits up to 10 seconds.
+- `get_dataset_resources` handles 4 datasets at once unless you set `max_workers`.
+- `get_dataset_resources` reports a dataset that fails and carries on with the others.
+
 v0.2.0 — CLI & Notebook enhancements
 
 Overview
