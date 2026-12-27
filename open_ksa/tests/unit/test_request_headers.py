@@ -2,11 +2,14 @@
 import importlib
 
 import pytest
+import requests
 
 resource_module = importlib.import_module("open_ksa.get_dataset_resource")
 org_module = importlib.import_module("open_ksa.organizations")
 org_resources_module = importlib.import_module("open_ksa.get_org_resources")
 downloader = importlib.import_module("open_ksa.downloader")
+many_module = importlib.import_module("open_ksa.get_dataset_resources")
+ssl_module = importlib.import_module("open_ksa.ssl_adapter")
 
 AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Safari/537.3"
 HOME = "https://open.data.gov.sa/"
@@ -104,3 +107,15 @@ def test_get_dataset_resource_headers(recorder, tmp_path):
 def test_downloader_headers(recorder, tmp_path):
     downloader.fetch_and_load(dataset_id="ds-1", dest=str(tmp_path))
     assert recorder.sent == [METADATA, PRIMARY, FALLBACK]
+
+
+def test_get_dataset_resources_headers(recorder, tmp_path):
+    many_module.get_dataset_resources(["ds-1"], output_dir=str(tmp_path))
+    # Its own set for the file list happens to match the one for organization resources.
+    assert recorder.sent == [ORG_RESOURCES, PRIMARY, FALLBACK]
+
+
+def test_shared_session_adds_only_the_library_default_headers(monkeypatch):
+    monkeypatch.setattr(ssl_module.SingletonSession, "_instance", None)
+    session = ssl_module.SingletonSession.get_instance()
+    assert dict(session.headers) == dict(requests.utils.default_headers())
